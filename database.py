@@ -1,0 +1,68 @@
+import sqlite3
+
+class Database:
+
+    def __init__(self, db_file):
+        self.connection = sqlite3.connect(db_file)
+        self.cursor = self.connection.cursor()
+
+    
+    def user_exists(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            return bool(len(result))
+
+    def add_user(self, user_id):
+        with self.connection:
+           return self.cursor.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))
+           
+    def set_nickname(self, user_id, nickname):
+        with self.connection:
+            return self.cursor.execute("UPDATE users SET nickname = ? WHERE user_id = ?", (nickname, user_id,))
+
+    def set_key(self, user_id, key):
+        with self.connection:
+            return self.cursor.execute("UPDATE users SET key = ? WHERE user_id = ?", (key, user_id,))
+
+    def get_status(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT status FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            for row in result:
+                status = str(row[0])
+            return status
+
+    def set_status(self, user_id, status):
+        with self.connection:
+            return self.cursor.execute("UPDATE users SET status = ? WHERE user_id = ?", (status, user_id,))
+
+    
+
+    def key_exists(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT * FROM keys WHERE key = ?", (key,)).fetchall()
+            return bool(len(result))
+
+    def key_not_used(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT status FROM keys WHERE key = ?", (key,)).fetchall()
+            return bool(result[0][0] == 'not_signed')
+
+    def add_key(self, key):
+        with self.connection:
+           return self.cursor.execute("INSERT INTO keys (key) VALUES (?)", (key,))
+
+    def set_creator(self, key, creator):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET generated_by = ? WHERE key = ?", (creator, key,))
+    
+    def get_key_status(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT status FROM keys WHERE key = ?", (key,)).fetchall()
+            for row in result:
+                status = str(row[0])
+            return status
+
+    def set_key_status(self, key, status):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET status = ? WHERE key = ?", (status, key,))
+

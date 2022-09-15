@@ -1,0 +1,2 @@
+token = '5243954046:AAGuJ2T6UwUFF7dxpFcQHxrpMePPFIPbm94'
+admin = [391102946]

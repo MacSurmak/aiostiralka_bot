@@ -1,3 +1,4 @@
+import re
 import sqlite3
 
 class Database:
@@ -6,7 +7,7 @@ class Database:
         self.connection = sqlite3.connect(db_file)
         self.cursor = self.connection.cursor()
 
-    
+
     def user_exists(self, user_id):
         with self.connection:
             result = self.cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchall()
@@ -15,10 +16,24 @@ class Database:
     def add_user(self, user_id):
         with self.connection:
            return self.cursor.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))
-           
+
+    def get_nickname(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT nickname FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            for row in result:
+                nickname = str(row[0])
+            return nickname
+
     def set_nickname(self, user_id, nickname):
         with self.connection:
             return self.cursor.execute("UPDATE users SET nickname = ? WHERE user_id = ?", (nickname, user_id,))
+
+    def get_key(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT key FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            for row in result:
+                key = str(row[0])
+            return key
 
     def set_key(self, user_id, key):
         with self.connection:
@@ -34,6 +49,17 @@ class Database:
     def set_status(self, user_id, status):
         with self.connection:
             return self.cursor.execute("UPDATE users SET status = ? WHERE user_id = ?", (status, user_id,))
+
+    def get_access(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT access FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            for row in result:
+                status = str(row[0])
+            return status
+
+    def set_access(self, user_id, access):
+        with self.connection:
+            return self.cursor.execute("UPDATE users SET access = ? WHERE user_id = ?", (access, user_id,))
 
     
 
@@ -54,6 +80,14 @@ class Database:
     def set_creator(self, key, creator):
         with self.connection:
             return self.cursor.execute("UPDATE keys SET generated_by = ? WHERE key = ?", (creator, key,))
+
+    def set_room(self, key, room):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET room = ? WHERE key = ?", (room, key,))
+
+    def set_name(self, key, name):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET name = ? WHERE key = ?", (name, key,))
     
     def get_key_status(self, key):
         with self.connection:

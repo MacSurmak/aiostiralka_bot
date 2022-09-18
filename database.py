@@ -1,3 +1,4 @@
+from cgitb import reset
 import re
 import sqlite3
 
@@ -92,9 +93,23 @@ class Database:
         with self.connection:
             return self.cursor.execute("UPDATE keys SET room = ? WHERE key = ?", (room, key,))
 
+    def get_room(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT room FROM keys WHERE key = ?", (key,)).fetchall()
+            for row in result:
+                room = str(row[0])
+            return room
+
     def set_name(self, key, name):
         with self.connection:
             return self.cursor.execute("UPDATE keys SET name = ? WHERE key = ?", (name, key,))
+
+    def get_name(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT name FROM keys WHERE key = ?", (key,)).fetchall()
+            for row in result:
+                name = str(row[0])
+            return name
     
     def get_key_status(self, key):
         with self.connection:
@@ -114,6 +129,7 @@ class Database:
     def get_key_expiration_status(self, key):
         with self.connection:
             result = self.cursor.execute("SELECT expiration_status FROM keys WHERE key = ?", (key,)).fetchall()
+            status = ""
             for row in result:
                 status = str(row[0])
             return status

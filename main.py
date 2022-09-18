@@ -46,6 +46,7 @@ async def logic(message: types.Message):
     access = db.get_access(message.from_id)
     key = db.get_user_key(message.from_id)
 
+
     if access == 'admin':
         
         if message.text == 'Сгенерировать ключ':
@@ -88,10 +89,10 @@ async def logic(message: types.Message):
 
     elif access == 'user':
 
-        if db.get_key_expiration_status(key) == 'expired' and status != 'enterkey':
-            await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-            db.set_status(message.from_id, 'enterkey')
-            status = ''
+        # if db.get_key_expiration_status(key) == 'expired' and status != 'enterkey':
+        #     await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
+        #     db.set_status(message.from_id, 'enterkey')
+        #     status = ''
 
         if status == 'enterkey':
             key = message.text
@@ -115,9 +116,12 @@ async def logic(message: types.Message):
             if message.text == 'Записаться на стирку':
                 await message.answer('Скоро можно будет записываться')
             elif message.text == 'Мой профиль':
-                key = db.get_key(uid)
                 nick = db.get_nickname(uid)
-                await message.answer(f'Твой ник: {nick}\nТвой ключ: {key}')
+                name = db.get_name(key)
+                key = db.get_key(uid)
+                room = db.get_room(key)
+                expires = db.get_key_expires(key)
+                await message.answer(f'Твоё имя по ключу: {name}\nТвоя комната: {room}\nТвой ключ: {key}\nТвой ключ истекает: {expires}')
 
 async def scheduler():
     aioschedule.every(1).days.at('00:00').do(keygen.update_expiration_status)

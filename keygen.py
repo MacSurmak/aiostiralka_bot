@@ -10,6 +10,7 @@ class vars:
 
 def generate(user):
     key = str(uuid.uuid4())
+    # key = 
     db.add_key(key)
     db.set_creator(key, user)
     db.set_room(key, vars.room)

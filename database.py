@@ -61,6 +61,13 @@ class Database:
         with self.connection:
             return self.cursor.execute("UPDATE users SET access = ? WHERE user_id = ?", (access, user_id,))
 
+    def get_user_key(self, user_id):
+        with self.connection:
+            result = self.cursor.execute("SELECT key FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            for row in result:
+                key = str(row[0])
+            return key
+
     
 
     def key_exists(self, key):
@@ -99,4 +106,31 @@ class Database:
     def set_key_status(self, key, status):
         with self.connection:
             return self.cursor.execute("UPDATE keys SET status = ? WHERE key = ?", (status, key,))
+
+    def set_key_expiration_status(self, key, status):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET expiration_status = ? WHERE key = ?", (status, key,))
+
+    def get_key_expiration_status(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT expiration_status FROM keys WHERE key = ?", (key,)).fetchall()
+            for row in result:
+                status = str(row[0])
+            return status
+
+    def get_key_expires(self, key):
+        with self.connection:
+            result = self.cursor.execute("SELECT expires FROM keys WHERE key = ?", (key,)).fetchall()
+            for row in result:
+                expires = str(row[0])
+            return expires
+
+    def set_key_expires(self, key, expires):
+        with self.connection:
+            return self.cursor.execute("UPDATE keys SET expires = ? WHERE key = ?", (expires, key,))
+
+    def get_key_list(self):
+        with self.connection:
+            result = self.cursor.execute("SELECT key, name, room, status, expires, expiration_status FROM keys").fetchall()
+            return result
 

@@ -1,5 +1,6 @@
 import uuid
 from database import Database
+from datetime import datetime
 
 db = Database('database.db')
 
@@ -13,4 +14,17 @@ def generate(user):
     db.set_creator(key, user)
     db.set_room(key, vars.room)
     db.set_name(key, vars.name)
+    db.set_key_expires(key, '31.12.2022')
     return(key)
+
+async def update_expiration_status():
+    result = db.get_key_list()
+    for i in range(len(result)):
+        key = result[i][0]
+        expires = result[i][4].split('.')
+        date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
+        date_now = datetime.now().strftime('%Y%m%d')
+        if date_now > date_exp:
+            db.set_key_expiration_status(key, 'expired')
+
+        

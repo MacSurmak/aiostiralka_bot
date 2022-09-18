@@ -8,6 +8,8 @@ from aiogram.dispatcher import FSMContext
 from aiogram.dispatcher.filters.state import State, StatesGroup
 from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from keygen import vars
+import aioschedule
+import asyncio
 
 
 logging.basicConfig(level=logging.INFO)
@@ -42,6 +44,7 @@ async def logic(message: types.Message):
 
     status = db.get_status(message.from_id)
     access = db.get_access(message.from_id)
+    key = db.get_user_key(message.from_id)
 
     if access == 'admin':
         
@@ -49,7 +52,13 @@ async def logic(message: types.Message):
             db.set_status(message.from_id, 'waiting for room')
             await message.answer('Введите номер комнаты')
         elif message.text == 'Список ключей':
-            pass
+            result = db.get_key_list()
+            for i in range(len(result)):
+                words = {'signed': 'привязан', 'not_signed': 'не привязан'}
+                expires = result[i][4]
+                key_status = {'expired': 'истёк', 'new': f'истекает {expires}'}
+                answer = f'{result[i][0]}\nНа имя: {result[i][1]}\nИз комнаты: {result[i][2]}\nСтатус: {words[result[i][3]]}, {key_status[result[i][5]]}'
+                await message.answer(answer)
         elif message.text == 'Выход':
             db.set_access(message.from_id, 'user')
             db.set_status(message.from_id, 'signed')
@@ -79,6 +88,11 @@ async def logic(message: types.Message):
 
     elif access == 'user':
 
+        if db.get_key_expiration_status(key) == 'expired' and status != 'enterkey':
+            await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
+            db.set_status(message.from_id, 'enterkey')
+            status = ''
+
         if status == 'enterkey':
             key = message.text
             uid = message.from_id
@@ -87,6 +101,8 @@ async def logic(message: types.Message):
                 await message.answer('Такого ключа не существует :(\nПовторите ввод:')
             elif not db.key_not_used(key):
                 await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
+            elif db.get_key_expiration_status(key) == 'expired':
+                await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
             else:
                 db.set_nickname(uid, nick)
                 db.set_key(uid, key)
@@ -102,9 +118,16 @@ async def logic(message: types.Message):
                 key = db.get_key(uid)
                 nick = db.get_nickname(uid)
                 await message.answer(f'Твой ник: {nick}\nТвой ключ: {key}')
-            
 
-    
+async def scheduler():
+    aioschedule.every(1).days.at('00:00').do(keygen.update_expiration_status)
+    while True:
+        await aioschedule.run_pending()
+        await asyncio.sleep(1)
+
+async def on_startup(_):
+    asyncio.create_task(scheduler())
+    await keygen.update_expiration_status()
 
 if __name__ == '__main__':
-    executor.start_polling(dp, skip_updates=True)
+    executor.start_polling(dp, skip_updates=True, on_startup=on_startup)

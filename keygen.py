@@ -25,12 +25,8 @@ def generate(user):
     """
     key = str(uuid.uuid4())
     names = str(vars.name).split(' ')
-    
-    random_integer_array = numpy.random.random_integers(1, 10, 5)
-    print("1-мерный массив случайных целых чисел \n", random_integer_array,"\n")
-
-    key2 = str(vars.room) + str(names[0]).lower() + str(names[1]).lower()
-    print(key2)
+    random_integer_array = numpy.random.random_integers(1, 10, 6)
+    key = str(vars.room) + "-" + str(names[0]).lower() + "-" + ''.join(str(x) for x in random_integer_array)
     db.add_key(key)
     db.keys_set(key, 'generated_by', user)
     db.keys_set(key, 'room', vars.room)

@@ -30,7 +30,10 @@ class Database:
     def users_get(self, user_id, column):
         with self.connection:
             result = self.cursor.execute(f"SELECT {column} FROM users WHERE user_id = ?", (user_id,)).fetchall()
-            return result
+            values = []
+            for i in range(len(result)):
+                values.append(result[i][0])
+            return values
 
     def keys_set(self, key, column, value):
             """Запись какого-либо параметра ключа в БД
@@ -49,6 +52,10 @@ class Database:
     def keys_get(self, key, column):
         with self.connection:
             result = self.cursor.execute(f"SELECT {column} FROM keys WHERE key = ?", (key,)).fetchall()
+            values = []
+            for i in range(len(result)):
+                values.append(result[i][0])
+            return values
 
     def add_user(self, user_id):
         """Добавление пользователя

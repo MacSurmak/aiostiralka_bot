@@ -33,13 +33,22 @@ def generate(user):
     return(key)
 
 async def update_expiration_status():
-    result = db.keys_get('*', 'key, name, room, status, expires, expiration_status')
+    result = db.keys_get_all('key, name, room, status, expires, expiration_status')
+    people = []
     for i in range(len(result)):
         key = result[i][0]
         expires = result[i][4].split('.')
+        id = db.keys_get(key, 'user_id')[0]
         date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
         date_now = datetime.now().strftime('%Y%m%d')
-        if date_now > date_exp:
+        if date_now >= date_exp:
             db.keys_set(key, 'expiration_status', 'expired')
+            if id != None:
+                people.append(id)
+        if (int(date_exp) - int(date_now)) <= 7:
+            if id != None:
+                people.append(id)
+    return(people)
+    
 
         

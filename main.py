@@ -11,6 +11,7 @@ from keygen import vars
 import aioschedule
 import asyncio
 from datetime import datetime
+import asyncfuncs
 
 
 logging.basicConfig(level=logging.INFO)
@@ -180,8 +181,6 @@ async def logic(message: types.Message):
                 await message.answer('https://t.me/MacSurmak', reply_markup=nav.cancel)
                 await message.answer('https://t.me/xsyushaaa', reply_markup=nav.cancel)
                 db.users_set(message.from_id, 'status', 'enternewkey')
-
-
 
 async def everyday_expiration():
     """функция проверки срока ключа

@@ -182,6 +182,8 @@ async def logic(message: types.Message):
 
 
 async def everyday_expiration():
+    """функция првоерки срока ключа
+    """
     people = await keygen.update_expiration_status()
     date_now = datetime.now().strftime('%Y%m%d')
     words = {7: 'истекает через 7 дней',

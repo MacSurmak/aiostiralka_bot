@@ -65,13 +65,16 @@ async def logic(message: types.Message):
             db.users_set(message.from_id, 'status', 'waiting for room')
             await message.answer('Введите номер комнаты')
         elif message.text == 'Список ключей':
-            result = db.keys_get_all('key, name, room, status, expires, expiration_status')
+            result = db.keys_get_all('key, name, room, status, expires, expiration_status, user_id, nickname')
             for i in range(len(result)):
                 words = {'signed': 'привязан', 'not_signed': 'не привязан'}
                 expires = result[i][4]
-                key_status = {'expired': 'истёк', 'new': f'истекает {expires}'}
-                answer = f'{result[i][0]}\nНа имя: {result[i][1]}\nИз комнаты: {result[i][2]}\nСтатус: {words[result[i][3]]}, {key_status[result[i][5]]}'
-                await message.answer(answer)
+                key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {expires}'}
+                if result[i][3] == 'signed':
+                    answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n<b>К пользователю:</b> {result[i][7]}\n<b>Его id:</b> {result[i][6]}\n{key_status[result[i][5]]}'
+                elif result[i][3] == 'not_signed':
+                    answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n{key_status[result[i][5]]}'
+                await message.answer(answer, parse_mode="HTML")
         elif message.text == 'Выход':
             db.users_set(message.from_id, 'access', 'user')
             db.users_set(message.from_id, 'status', 'signed')
@@ -125,6 +128,7 @@ async def logic(message: types.Message):
                 db.users_set(message.from_id, 'key', vars.key)
                 db.keys_set(vars.key, 'status', 'signed')
                 db.keys_set(vars.key, 'user_id', message.from_id)
+                db.keys_set(vars.key, 'nickname', message.from_user.username)
                 await message.answer('Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
                 db.users_set(message.from_id, 'status', 'signed')
             if message.text == 'Нет':
@@ -139,7 +143,7 @@ async def logic(message: types.Message):
                 name = db.keys_get(key, 'name')[0]
                 room = db.keys_get(key, 'room')[0]
                 expires = db.keys_get(key, 'expires')[0]
-                await message.answer(f'Твой ключ: {key}\nНа имя: {name}\nТвоя комната: {room}\nТвой ключ истекает: {expires}')
+                await message.answer(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML")
             elif message.text == 'Сменить ключ':
                 db.users_set(message.from_id, 'status', 'enternewkey') 
                 await message.answer('Пришли мне новый ключ:', reply_markup=nav.cancel)

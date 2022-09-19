@@ -63,7 +63,7 @@ async def logic(message: types.Message):
             db.users_set(message.from_id, 'status', 'waiting for room')
             await message.answer('Введите номер комнаты')
         elif message.text == 'Список ключей':
-            result = db.keys_get('*', 'key, name, room, status, expires, expiration_status')
+            result = db.keys_get_all('key, name, room, status, expires, expiration_status')
             for i in range(len(result)):
                 words = {'signed': 'привязан', 'not_signed': 'не привязан'}
                 expires = result[i][4]

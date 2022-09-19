@@ -1,6 +1,7 @@
 from cgitb import reset
 import re
 import sqlite3
+import datetime
 
 class Database:
 
@@ -85,3 +86,33 @@ class Database:
     def add_key(self, key):
         with self.connection:
            return self.cursor.execute("INSERT INTO keys (key) VALUES (?)", (key,))
+
+    def add_times_start(self, time_start):
+        with self.connection:
+           return self.cursor.execute("INSERT INTO times (datetime_start) VALUES (?)", (time_start,))
+
+    def times_set(self, time, column, value):
+            """Запись какого-либо параметра ключа в БД
+
+            Args:
+                key (string): ключ
+                column (string): название колонки, которую редактируем
+                value (string): присваемое значение
+
+            Returns:
+                bool: ?
+            """
+            with self.connection:
+                return self.cursor.execute(f"UPDATE times SET {column} = ? WHERE datetime_start = ?", (value, time,))
+
+    def get_times(self, time, column):
+        with self.connection:
+            result = self.cursor.execute(f"SELECT {column} FROM times WHERE datetime_start = ?", (time,)).fetchall()
+            values = []
+            for i in range(len(result)):
+                values.append(datetime.datetime.strptime(result[i][0], '%Y-%m-%d %H:%M:%S'))
+            return values
+
+    def times_get_all(self, column, today):
+        with self.connection:
+            return self.cursor.execute(f"SELECT {column} FROM times WHERE datetime_start > ?", (today,)).fetchall()

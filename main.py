@@ -20,6 +20,11 @@ db = Database('database.db')
 
 @dp.message_handler(commands=['start'])
 async def start(message: types.Message):
+    """ответ на хендлер start 
+
+    Args:
+        message (types.Message): message от пользователя
+    """
     if db.user_exists(message.from_id):        
         status = db.get_status(message.from_id)
         if status == 'enterkey':
@@ -41,6 +46,11 @@ async def start(message: types.Message):
 
 @dp.message_handler()
 async def logic(message: types.Message):
+    """функция обработки любого сообщения от пользователя
+
+    Args:
+        message (types.Message): message от пользователя
+    """
 
     status = db.get_status(message.from_id)
     access = db.get_access(message.from_id)

@@ -28,6 +28,15 @@ class Database:
                 return self.cursor.execute(f"UPDATE users SET {column} = ? WHERE user_id = ?", (value, user_id,))
 
     def users_get(self, user_id, column):
+        """Получает из таблицы users значения указанной колонки
+
+        Args:
+            user_id (int): индивидуальный ключ пользователя
+            column (string): нужная колонка, которую нужно получить
+
+        Returns:
+            strint: информация из таблицы users по указанной колонке
+        """
         with self.connection:
             result = self.cursor.execute(f"SELECT {column} FROM users WHERE user_id = ?", (user_id,)).fetchall()
             values = []

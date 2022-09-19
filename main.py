@@ -151,7 +151,7 @@ async def logic(message: types.Message):
         if status == 'enternewkey':
             if message.text == 'Отмена':
                 db.users_set(message.from_id, 'status', 'signed')
-                await message.answer('Окей!', reply_markup=nav.user_main)
+                await message.answer('Хорошо, не переживай, твой старый ключ ещё привязан.', reply_markup=nav.user_main)
             else:
                 vars.key = message.text
                 if not len(db.keys_get(vars.key, '*')):

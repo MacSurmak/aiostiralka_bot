@@ -8,7 +8,7 @@ class Database:
         """Инициализация объекта класса
 
         Args:
-            db_file (_type_): _description_
+            db_file (sqlBD): Файл базы данных для бота
         """
         self.connection = sqlite3.connect(db_file)
         self.cursor = self.connection.cursor()

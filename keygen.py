@@ -1,6 +1,8 @@
 import uuid
 from database import Database
 from datetime import datetime
+import random
+import numpy
 
 db = Database('database.db')
 
@@ -22,8 +24,12 @@ def generate(user):
         user (int): ID аккаунта телеграм
     """
     key = str(uuid.uuid4())
-    name = str(vars.room).split(' ')
-    key2 = + str(vars.room) + str(vars.name).split(' ')
+    names = str(vars.name).split(' ')
+    
+    random_integer_array = numpy.random.random_integers(1, 10, 5)
+    print("1-мерный массив случайных целых чисел \n", random_integer_array,"\n")
+
+    key2 = str(vars.room) + str(names[0]).lower() + str(names[1]).lower()
     print(key2)
     db.add_key(key)
     db.keys_set(key, 'generated_by', user)

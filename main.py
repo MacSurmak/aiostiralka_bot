@@ -176,7 +176,9 @@ async def logic(message: types.Message):
                 await message.answer('Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
                 db.users_set(message.from_id, 'status', 'signed')
             if message.text == 'Нет':
-                await message.answer('Тогда обратись к администратору или введи другой ключ:', reply_markup=nav.cancel)
+                await message.answer('Тогда обратись к администраторам (ссылки ниже) или введи другой ключ:', reply_markup=nav.cancel)
+                await message.answer('https://t.me/MacSurmak', reply_markup=nav.cancel)
+                await message.answer('https://t.me/xsyushaaa', reply_markup=nav.cancel)
                 db.users_set(message.from_id, 'status', 'enternewkey')
 
 

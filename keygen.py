@@ -21,7 +21,8 @@ def generate(user):
         user (int): ID аккаунта телеграм
     """
     key = str(uuid.uuid4())
-    # key = 
+    key2 = str(vars.name) + str(vars.room)
+    print(key2)
     db.add_key(key)
     db.set_creator(key, user)
     db.set_room(key, vars.room)

@@ -10,6 +10,7 @@ from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from keygen import vars
 import aioschedule
 import asyncio
+from datetime import datetime
 
 
 logging.basicConfig(level=logging.INFO)
@@ -55,6 +56,7 @@ async def logic(message: types.Message):
     status = db.users_get(message.from_id, 'status')[0]
     access = db.users_get(message.from_id, 'access')[0]
     key = db.users_get(message.from_id, 'key')[0]
+    expiration_status = db.keys_get(key, 'expiration_status')
 
 
     if access == 'admin':
@@ -99,10 +101,9 @@ async def logic(message: types.Message):
 
     elif access == 'user':
 
-        # if db.get_key_expiration_status(key) == 'expired' and status != 'enterkey':
-        #     await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-        #     db.set_status(message.from_id, 'enterkey')
-        #     status = ''
+        if expiration_status == 'expired' and status != 'enterkey':
+            await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
+            db.users_set(message.from_id, 'status', 'enterkey')
 
         if status == 'enterkey':
             vars.key = message.text
@@ -116,13 +117,14 @@ async def logic(message: types.Message):
                 name = db.keys_get(vars.key, 'name')[0]
                 room = db.keys_get(vars.key, 'room')[0]
                 await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=nav.yesno)
-                db.users_set(message.from_id, 'status', 'yesno_wait')
+                db.users_set(message.from_id, 'status', 'key_yesno_wait_1')
 
-        if status == 'yesno_wait':
+        if status == 'key_yesno_wait_1':
             if message.text == 'Да':
                 db.users_set(message.from_id, 'nickname', message.from_user.username)
                 db.users_set(message.from_id, 'key', vars.key)
                 db.keys_set(vars.key, 'status', 'signed')
+                db.keys_set(vars.key, 'user_id', message.from_id)
                 await message.answer('Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
                 db.users_set(message.from_id, 'status', 'signed')
             if message.text == 'Нет':
@@ -138,9 +140,65 @@ async def logic(message: types.Message):
                 room = db.keys_get(key, 'room')[0]
                 expires = db.keys_get(key, 'expires')[0]
                 await message.answer(f'Твой ключ: {key}\nНа имя: {name}\nТвоя комната: {room}\nТвой ключ истекает: {expires}')
+            elif message.text == 'Сменить ключ':
+                db.users_set(message.from_id, 'status', 'enternewkey') 
+                await message.answer('Пришли мне новый ключ:', reply_markup=nav.cancel)
+
+        if status == 'enternewkey':
+            if message.text == 'Отмена':
+                db.users_set(message.from_id, 'status', 'signed')
+                await message.answer('Окей!', reply_markup=nav.user_main)
+            else:
+                vars.key = message.text
+                if not len(db.keys_get(vars.key, '*')):
+                    await message.answer('Такого ключа не существует :(\nПовторите ввод:')
+                elif db.keys_get(vars.key, 'status')[0] != 'not_signed':
+                    await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
+                elif db.keys_get(vars.key, 'expiration_status')[0] == 'expired':
+                    await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
+                else:
+                    name = db.keys_get(vars.key, 'name')[0]
+                    room = db.keys_get(vars.key, 'room')[0]
+                    await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=nav.yesno)
+                    db.users_set(message.from_id, 'status', 'key_yesno_wait_2')
+
+        if status == 'key_yesno_wait_2':
+            if message.text == 'Да':
+                db.users_set(message.from_id, 'key', vars.key)
+                db.keys_set(vars.key, 'status', 'signed')
+                db.keys_set(key, 'status', 'not_signed')
+                db.keys_set(vars.key, 'user_id', message.from_id)
+                await message.answer('Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
+                db.users_set(message.from_id, 'status', 'signed')
+            if message.text == 'Нет':
+                await message.answer('Тогда обратись к администратору или введи другой ключ:', reply_markup=nav.cancel)
+                db.users_set(message.from_id, 'status', 'enternewkey')
+
+
+
+async def everyday_expiration():
+    people = await keygen.update_expiration_status()
+    date_now = datetime.now().strftime('%Y%m%d')
+    words = {7: 'истекает через 7 дней',
+    6: 'истекает через 6 дней',
+    5: 'истекает через 5 дней',
+    4: 'истекает через 4 дня',
+    3: 'истекает через 3 дня',
+    2: 'истекает через 2 дня',
+    1: 'истекает завтра',
+    0: 'истёк'}
+    for id in people:
+        key = db.users_get(id, 'key')[0]
+        expires = db.keys_get(key, 'expires')[0].split('.')
+        date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
+        diff = int(date_exp) - int(date_now)
+        try:
+            await bot.send_message(id, f'Срок действия твоего ключа {words[diff]}! Обратись к администратору, чтобы получить новый.')
+        except Exception:
+            pass
 
 async def scheduler():
-    aioschedule.every(1).days.at('00:00').do(keygen.update_expiration_status)
+    aioschedule.every(1).days.at('00:00').do(everyday_expiration)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)

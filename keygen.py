@@ -13,6 +13,7 @@ class vars:
     """
     room = 0
     name = ''
+    key = ''
 
 def generate(user):
     """Функция генерации индивидуального ключа

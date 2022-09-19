@@ -105,24 +105,24 @@ async def logic(message: types.Message):
         #     status = ''
 
         if status == 'enterkey':
-            key = message.text
-            if not len(db.keys_get(key, '*')):
+            vars.key = message.text
+            if not len(db.keys_get(vars.key, '*')):
                 await message.answer('Такого ключа не существует :(\nПовторите ввод:')
-            elif db.keys_get(key, 'status')[0] != 'not_signed':
+            elif db.keys_get(vars.key, 'status')[0] != 'not_signed':
                 await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
-            elif db.keys_get(key, 'expiration_status')[0] == 'expired':
+            elif db.keys_get(vars.key, 'expiration_status')[0] == 'expired':
                 await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
             else:
-                name = db.keys_get(key, 'name')[0]
-                room = db.keys_get(key, 'room')[0]
+                name = db.keys_get(vars.key, 'name')[0]
+                room = db.keys_get(vars.key, 'room')[0]
                 await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=nav.yesno)
                 db.users_set(message.from_id, 'status', 'yesno_wait')
 
         if status == 'yesno_wait':
             if message.text == 'Да':
                 db.users_set(message.from_id, 'nickname', message.from_user.username)
-                db.users_set(message.from_id, 'key', key)
-                db.keys_set(key, 'status', 'signed')
+                db.users_set(message.from_id, 'key', vars.key)
+                db.keys_set(vars.key, 'status', 'signed')
                 await message.answer('Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
                 db.users_set(message.from_id, 'status', 'signed')
             if message.text == 'Нет':
@@ -133,8 +133,8 @@ async def logic(message: types.Message):
             if message.text == 'Записаться на стирку':
                 await message.answer('Скоро можно будет записываться')
             elif message.text == 'Мой профиль':
-                name = db.keys_get(key, 'name')[0]
                 key = db.users_get(message.from_id, 'key')[0]
+                name = db.keys_get(key, 'name')[0]
                 room = db.keys_get(key, 'room')[0]
                 expires = db.keys_get(key, 'expires')[0]
                 await message.answer(f'Твой ключ: {key}\nНа имя: {name}\nТвоя комната: {room}\nТвой ключ истекает: {expires}')

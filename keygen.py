@@ -4,12 +4,24 @@ from datetime import datetime
 
 db = Database('database.db')
 
-class vars:
+class vars: 
+    """Этот класс с переменными пользователя,
+
+    room - комната 
+
+    name - имя
+    """
     room = 0
     name = ''
 
 def generate(user):
+    """Функция генерации индивидуального ключа
+
+    Args:
+        user (int): ID аккаунта телеграм
+    """
     key = str(uuid.uuid4())
+    # key = 
     db.add_key(key)
     db.set_creator(key, user)
     db.set_room(key, vars.room)

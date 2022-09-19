@@ -25,8 +25,8 @@ async def start(message: types.Message):
     Args:
         message (types.Message): message от пользователя
     """
-    if db.user_exists(message.from_id):        
-        status = db.get_status(message.from_id)
+    if bool(db.users_get(message.from_id, '*')):        
+        status = db.users_get(message.from_id, 'status')[0]
         if status == 'enterkey':
             await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         else:
@@ -40,8 +40,8 @@ async def start(message: types.Message):
     if not message.from_id in admin:
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
     else:
-        db.set_access(message.from_id, 'admin')
-        db.set_status(message.from_id, 'signed')
+        db.users_set(message.from_id, 'access', 'admin')
+        db.users_set(message.from_id, 'status', 'signed')
         await message.answer('Активирован профиль администратора ;)', reply_markup=nav.admin_main)
 
 @dp.message_handler()
@@ -52,18 +52,18 @@ async def logic(message: types.Message):
         message (types.Message): message от пользователя
     """
 
-    status = db.get_status(message.from_id)
-    access = db.get_access(message.from_id)
-    key = db.get_user_key(message.from_id)
+    status = db.users_get(message.from_id, 'status')[0]
+    access = db.users_get(message.from_id, 'access')[0]
+    key = db.users_get(message.from_id, 'key')[0]
 
 
     if access == 'admin':
         
         if message.text == 'Сгенерировать ключ':
-            db.set_status(message.from_id, 'waiting for room')
+            db.users_set(message.from_id, 'status', 'waiting for room')
             await message.answer('Введите номер комнаты')
         elif message.text == 'Список ключей':
-            result = db.get_key_list()
+            result = db.keys_get('*', 'key, name, room, status, expires, expiration_status')
             for i in range(len(result)):
                 words = {'signed': 'привязан', 'not_signed': 'не привязан'}
                 expires = result[i][4]
@@ -71,8 +71,8 @@ async def logic(message: types.Message):
                 answer = f'{result[i][0]}\nНа имя: {result[i][1]}\nИз комнаты: {result[i][2]}\nСтатус: {words[result[i][3]]}, {key_status[result[i][5]]}'
                 await message.answer(answer)
         elif message.text == 'Выход':
-            db.set_access(message.from_id, 'user')
-            db.set_status(message.from_id, 'signed')
+            db.users_set(message.from_id, 'access', 'user')
+            db.users_set(message.from_id, 'status', 'signed')
             await message.answer('Ты снова простой смертный ;(', reply_markup=nav.user_main)
 
         if status == 'waiting for room':
@@ -85,13 +85,13 @@ async def logic(message: types.Message):
                 await message.answer('Эта комната не принадлежит геофаку!')
             else:
                 vars.room = room
-                db.set_status(message.from_id, 'waiting for name')
+                db.users_set(message.from_id, 'status', 'waiting for name')
                 await message.answer('Введите фамилию и имя владельца ключа')
 
         if status == 'waiting for name':
             name = message.text
             vars.name = name
-            db.set_status(message.from_id, 'signed')
+            db.users_set(message.from_id, 'status', 'signed')
             key = keygen.generate(message.from_id)
             await message.answer(f'Создан новый ключ для пользователя {vars.name} из комнаты {vars.room}')
             await message.answer(key)
@@ -106,32 +106,38 @@ async def logic(message: types.Message):
 
         if status == 'enterkey':
             key = message.text
-            uid = message.from_id
-            nick = message.from_user.username
-            if not db.key_exists(key):
+            if not len(db.keys_get(key, '*')):
                 await message.answer('Такого ключа не существует :(\nПовторите ввод:')
-            elif not db.key_not_used(key):
+            elif db.keys_get(key, 'status')[0] != 'not_signed':
                 await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
-            elif db.get_key_expiration_status(key) == 'expired':
+            elif db.keys_get(key, 'expiration_status')[0] == 'expired':
                 await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
             else:
-                db.set_nickname(uid, nick)
-                db.set_key(uid, key)
-                db.set_key_status(key, 'signed')
-                await message.answer('Вы успешно авторизовались! Теперь вам доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
-                db.set_status(uid, 'signed')
+                name = db.keys_get(key, 'name')[0]
+                room = db.keys_get(key, 'room')[0]
+                await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=nav.yesno)
+                db.users_set(message.from_id, 'status', 'yesno_wait')
+
+        if status == 'yesno_wait':
+            if message.text == 'Да':
+                db.users_set(message.from_id, 'nickname', message.from_user.username)
+                db.users_set(message.from_id, 'key', key)
+                db.keys_set(key, 'status', 'signed')
+                await message.answer('Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
+                db.users_set(message.from_id, 'status', 'signed')
+            if message.text == 'Нет':
+                await message.answer('Тогда обратись к администратору или введи другой ключ:')
+                db.users_set(message.from_id, 'status', 'enterkey')                
 
         if status == 'signed':
-            uid = message.from_id
             if message.text == 'Записаться на стирку':
                 await message.answer('Скоро можно будет записываться')
             elif message.text == 'Мой профиль':
-                nick = db.get_nickname(uid)
-                name = db.get_name(key)
-                key = db.get_key(uid)
-                room = db.get_room(key)
-                expires = db.get_key_expires(key)
-                await message.answer(f'Твоё имя по ключу: {name}\nТвоя комната: {room}\nТвой ключ: {key}\nТвой ключ истекает: {expires}')
+                name = db.keys_get(key, 'name')[0]
+                key = db.users_get(message.from_id, 'key')[0]
+                room = db.keys_get(key, 'room')[0]
+                expires = db.keys_get(key, 'expires')[0]
+                await message.answer(f'Твой ключ: {key}\nНа имя: {name}\nТвоя комната: {room}\nТвой ключ истекает: {expires}')
 
 async def scheduler():
     aioschedule.every(1).days.at('00:00').do(keygen.update_expiration_status)

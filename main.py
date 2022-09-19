@@ -1,4 +1,6 @@
+from concurrent.futures.process import _MAX_WINDOWS_WORKERS
 import logging
+from re import S
 from aiogram import Bot, Dispatcher, executor, types
 import markups as nav
 import keygen
@@ -10,8 +12,13 @@ from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from keygen import vars
 import aioschedule
 import asyncio
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import asyncfuncs
+import locale
+locale.setlocale(
+    category=locale.LC_ALL,
+    locale="Russian"  # Note: do not use "de_DE" as it doesn't work
+)
 
 
 logging.basicConfig(level=logging.INFO)
@@ -135,10 +142,13 @@ async def logic(message: types.Message):
             if message.text == 'Нет':
                 await message.answer('Тогда обратись к администратору или введи другой ключ:')
                 db.users_set(message.from_id, 'status', 'enterkey')                
-
         if status == 'signed':
             if message.text == 'Записаться на стирку':
-                await message.answer('Скоро можно будет записываться')
+                db.users_set(message.from_id, 'status', 'signed')
+                await message.answer('Выберите день записи:')
+                vars.msg = await message.answer(keygen.daylist(0), reply_markup=nav.nextback)
+                await message.edit_text("ТЕКСТ")
+                db.users_set(message.from_id, 'status', 'waiting for date')
             elif message.text == 'Мой профиль':
                 key = db.users_get(message.from_id, 'key')[0]
                 name = db.keys_get(key, 'name')[0]
@@ -148,6 +158,11 @@ async def logic(message: types.Message):
             elif message.text == 'Сменить ключ':
                 db.users_set(message.from_id, 'status', 'enternewkey') 
                 await message.answer('Пришли мне новый ключ:', reply_markup=nav.cancel)
+
+        if status == 'waiting for date':
+            if message.text == 'Далее':
+                vars.flag += 1
+                await message.edit_text("ТЕКСТ")
 
         if status == 'enternewkey':
             if message.text == 'Отмена':

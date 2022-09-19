@@ -192,18 +192,20 @@ async def everyday_expiration():
     2: 'истекает через 2 дня',
     1: 'истекает завтра',
     0: 'истёк'}
-    for id in people:
-        key = db.users_get(id, 'key')[0]
-        expires = db.keys_get(key, 'expires')[0].split('.')
-        date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
-        diff = int(date_exp) - int(date_now)
-        try:
-            await bot.send_message(id, f'Срок действия твоего ключа {words[diff]}! Обратись к администратору, чтобы получить новый.')
-        except Exception:
-            pass
+    if people:
+        for i in people:
+            key = i[1]
+            expires = db.keys_get(key, 'expires')[0].split('.')
+            date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
+            diff = int(date_exp) - int(date_now)
+            id = i[0]
+            try:
+                await bot.send_message(id, f'Срок действия твоего ключа {words[diff]}! Обратись к администратору, чтобы получить новый.')
+            except Exception:
+                pass
 
 async def scheduler():
-    aioschedule.every(1).days.at('00:00').do(everyday_expiration)
+    aioschedule.every(1).days.at('11:00').do(everyday_expiration)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)

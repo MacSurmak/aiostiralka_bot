@@ -163,7 +163,7 @@ async def logic(message: types.Message):
                 else:
                     name = db.keys_get(vars.key, 'name')[0]
                     room = db.keys_get(vars.key, 'room')[0]
-                    await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=nav.yesno)
+                    await message.answer(f'Ключ на имя <b>{name}</b>, комната <b>{room}</b>. Привязать?', reply_markup=nav.yesno, parse_mode="HTML")
                     db.users_set(message.from_id, 'status', 'key_yesno_wait_2')
 
         if status == 'key_yesno_wait_2':
@@ -172,6 +172,7 @@ async def logic(message: types.Message):
                 db.keys_set(vars.key, 'status', 'signed')
                 db.keys_set(key, 'status', 'not_signed')
                 db.keys_set(vars.key, 'user_id', message.from_id)
+                db.keys_set(vars.key, 'nickname', message.from_user.username)
                 await message.answer('Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=nav.user_main)
                 db.users_set(message.from_id, 'status', 'signed')
             if message.text == 'Нет':

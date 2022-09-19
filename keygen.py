@@ -23,7 +23,7 @@ def generate(user):
     Args:
         user (int): ID аккаунта телеграм
     """
-    key = str(uuid.uuid4())
+    #key = str(uuid.uuid4())
     names = str(vars.name).split(' ')
     random_integer_array = numpy.random.random_integers(1, 10, 6)
     key = str(vars.room) + "-" + str(names[0]).lower() + "-" + ''.join(str(x) for x in random_integer_array)

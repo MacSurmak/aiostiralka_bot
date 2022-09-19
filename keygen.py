@@ -24,20 +24,20 @@ def generate(user):
     key2 = str(vars.name) + str(vars.room)
     print(key2)
     db.add_key(key)
-    db.set_creator(key, user)
-    db.set_room(key, vars.room)
-    db.set_name(key, vars.name)
-    db.set_key_expires(key, '31.12.2022')
+    db.keys_set(key, 'generated_by', user)
+    db.keys_set(key, 'room', vars.room)
+    db.keys_set(key, 'name', vars.name)
+    db.keys_set(key, 'expires', '31.12.2022')
     return(key)
 
 async def update_expiration_status():
-    result = db.get_key_list()
+    result = db.keys_get('*', 'key, name, room, status, expires, expiration_status')
     for i in range(len(result)):
         key = result[i][0]
         expires = result[i][4].split('.')
         date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
         date_now = datetime.now().strftime('%Y%m%d')
         if date_now > date_exp:
-            db.set_key_expiration_status(key, 'expired')
+            db.keys_set(key, 'expiration_status', 'expired')
 
         

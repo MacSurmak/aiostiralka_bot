@@ -7,9 +7,9 @@ db = Database('database.db')
 class vars: 
     """Этот класс с переменными пользователя,
 
-    room - комната 
+    room(int) - комната 
 
-    name - имя
+    name(string) - имя
     """
     room = 0
     name = ''

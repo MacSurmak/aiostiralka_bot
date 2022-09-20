@@ -1,7 +1,11 @@
 # from concurrent.futures.process import _MAX_WINDOWS_WORKERS
 # from curses.ascii import FS
+from cgitb import text
+from codecs import ignore_errors
+from email import message
 import logging
 from re import S
+from tkinter.messagebox import NO
 from aiogram import Bot, Dispatcher, executor, types
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 import markups
@@ -10,6 +14,7 @@ from database import Database
 from config import token, admin
 from aiogram.dispatcher import FSMContext
 from aiogram.dispatcher.filters.state import State, StatesGroup
+from aiogram.dispatcher.filters import Text
 from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from keygen import vars
 import aioschedule
@@ -30,6 +35,21 @@ dp = Dispatcher(bot, storage=MemoryStorage())
 
 db = Database('database.db')
 
+def test_key(from_id):
+    """Функция проверки истёкшего ключа
+
+    Args:
+        from_id (int): id пользователя
+
+    Returns:
+        bool: False если ключ истёк; True если ключ не истёк
+    """
+    key = db.users_get(from_id, 'key')[0]
+    if db.keys_get(key, 'expiration_status') == 'expired' and db.users_get(from_id, 'status')[0] != 'enterkey':
+        db.users_set(message.from_id, 'status', 'enterkey')
+        return False
+    else: return True
+
 @dp.message_handler(commands=['start'])
 async def start(message: types.Message):
     """ответ на хендлер start 
@@ -42,7 +62,7 @@ async def start(message: types.Message):
         if status == 'enterkey':
             await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         else:
-            await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)')
+            await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
     else:
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         db.add_user(message.from_id)
@@ -53,8 +73,7 @@ async def start(message: types.Message):
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
     else:
         db.users_set(message.from_id, 'access', 'admin')
-        db.users_set(message.from_id, 'status', 'signed')
-        await message.answer('Активирован профиль администратора ;)', reply_markup=markups.admin_markup)
+        await message.answer("Активирован профиль администратора ;)\n\tМеню администратора", reply_markup=markups.admin_markup)
 
 class FSMAdmin(StatesGroup):
     room = State()
@@ -63,8 +82,17 @@ class FSMAdmin(StatesGroup):
 @dp.callback_query_handler(text="keygen", state=None)
 async def generate_key(call: types.CallbackQuery):
     await FSMAdmin.room.set()
-    await call.message.answer('Введите номер комнаты')
+    await call.message.answer('Введите номер комнаты', reply_markup=markups.cancel)
     await call.answer()
+
+@dp.message_handler(Text(equals='Отмена', ignore_case=True), state='*')
+async def exit(message: types.Message, state: FSMContext):
+    current_state = await state.get_state()
+    if current_state is None:
+        return
+    await state.finish()
+    await message.answer("Отменил генерацию ключа", reply_markup=types.ReplyKeyboardRemove())
+    await message.answer('Меню администратора', reply_markup=markups.admin_markup)
 
 @dp.message_handler(content_types=['text'], state=FSMAdmin.room)
 async def room(message: types.Message, state: FSMContext):
@@ -74,7 +102,7 @@ async def room(message: types.Message, state: FSMContext):
     except ValueError:
         await message.answer('Некорректно указан номер комнаты!')
     if (room < 200 or room >= 500) and room != 1221:
-        await message.answer('Эта комната не принадлежит геофаку!')
+        await message.answer('Эта комната не принадлежит геофаку! Попробуй ещё раз!')
     else:
         async with state.proxy() as data:
             data["room"] = int(message.text)
@@ -87,9 +115,56 @@ async def name(message: types.Message, state: FSMContext):
         data["name"] = message.text
     key = keygen.generate(message.from_id, data)
     await message.answer(f'Создан новый ключ для пользователя {data["name"]} из комнаты {data["room"]}')
-    await message.answer(key, reply_markup=markups.admin_markup)
+    await message.answer(key)
+    await message.answer('Меню администратора', reply_markup=markups.admin_markup)
     await state.finish()
-    
+
+@dp.callback_query_handler(text="keys", state=None)
+async def list_keys(call: types.CallbackQuery):
+    result = db.keys_get_all('key, name, room, status, expires, expiration_status, user_id, nickname')
+    for i in range(len(result)):
+        words = {'signed': 'привязан', 'not_signed': 'не привязан'}
+        expires = result[i][4]
+        key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {expires}'}
+        if result[i][3] == 'signed':
+            answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n<b>К пользователю:</b> {result[i][7]}\n<b>Его id:</b> {result[i][6]}\n{key_status[result[i][5]]}'
+        elif result[i][3] == 'not_signed':
+            answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n{key_status[result[i][5]]}'
+        await call.message.answer(answer, parse_mode="HTML")
+        await call.answer()
+
+@dp.callback_query_handler(text="exit", state=None)
+async def exit(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'access', 'user')
+    # await call.message.delete()
+    await call.message.answer('Меню пользователя', reply_markup=markups.user_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text='sign', state=None)
+async def sign_up(call: types.CallbackQuery):
+    if test_key(call.message.chat.id):
+        await call.answer("Запись")
+    else:
+        await call.message.answer("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
+
+@dp.callback_query_handler(text='profile', state=None)
+async def profile(call: types.CallbackQuery):
+    key = db.users_get(call.message.chat.id, 'key')[0]
+    name = db.keys_get(key, 'name')[0]
+    room = db.keys_get(key, 'room')[0]
+    expires = db.keys_get(key, 'expires')[0]
+    await call.message.answer(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text='newkey', state=None)
+async def new_key(call: types.CallbackQuery):
+    await call.message.answer("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text='cancel', state=None)
+async def cancel(call: types.CallbackQuery):
+    await call.message.answer("Меню пользователя", reply_markup=markups.user_markup)
+    await call.answer('Отмена привязки нового кчюча')
 
 # @dp.message_handler()
 # async def photo(message: types.Message):

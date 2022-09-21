@@ -3,6 +3,8 @@ from database import Database
 from datetime import datetime
 import random
 import numpy
+from datetime import date, datetime, timedelta
+import asyncfuncs
 
 db = Database('database.db')
 
@@ -16,21 +18,23 @@ class vars:
     room = 0
     name = ''
     key = ''
+    flag = 0
+    msg = {}
 
-def generate(user):
+def generate(user, data):
     """Функция генерации индивидуального ключа
 
     Args:
         user (int): ID аккаунта телеграм
     """
     #key = str(uuid.uuid4())
-    names = str(vars.name).split(' ')
-    random_integer_array = numpy.random.random_integers(1, 10, 6)
-    key = str(vars.room) + "-" + str(names[0]).lower() + "-" + ''.join(str(x) for x in random_integer_array)
+    names = str(data["name"]).split(' ')
+    random_integer_array = numpy.random.random_integers(0, 9, 6)
+    key = str(data["room"]) + "-" + str(names[0]).lower() + "-" + ''.join(str(x) for x in random_integer_array)
     db.add_key(key)
     db.keys_set(key, 'generated_by', user)
-    db.keys_set(key, 'room', vars.room)
-    db.keys_set(key, 'name', vars.name)
+    db.keys_set(key, 'room', data["room"])
+    db.keys_set(key, 'name', data["name"])
     db.keys_set(key, 'expires', '31.12.2022')
     return(key)
 
@@ -60,6 +64,14 @@ async def update_expiration_status():
                     people_2.append(key)
                     people.append(people_2)
     return(people)
-    
 
-        
+def daylist(number):
+    date_today = (date.today() + timedelta(days=number)).strftime("%Y-%m-%d") #изменить
+    all_time_today = ""
+    for i in asyncfuncs.times:
+        if  db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
+            answer = '❌'
+        else:
+            answer = '✅'
+        all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
+    return str(db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d, %B - %A') + "\n" + all_time_today)

@@ -105,11 +105,37 @@ class Database:
                 return self.cursor.execute(f"UPDATE times SET {column} = ? WHERE datetime_start = ?", (value, time,))
 
     def get_times(self, time, column):
+        """Функция парсинга даты с БД
+
+        Args:
+            time (datetime): время начала записи
+            column (string): значение столбца
+
+        Returns:
+            datetime[]: массив запрошенных datetime
+        """
         with self.connection:
             result = self.cursor.execute(f"SELECT {column} FROM times WHERE datetime_start = ?", (time,)).fetchall()
             values = []
             for i in range(len(result)):
                 values.append(datetime.datetime.strptime(result[i][0], '%Y-%m-%d %H:%M:%S'))
+            return values
+
+    def get_anything(self, time, column):
+        """Функция парсинга любых данных с БД
+
+        Args:
+            time (datetime): время начала записи
+            column (string): значение столбца
+
+        Returns:
+            datetime[]: массив запрошенных данных
+        """
+        with self.connection:
+            result = self.cursor.execute(f"SELECT {column} FROM times WHERE datetime_start = ?", (time,)).fetchall()
+            values = []
+            for i in range(len(result)):
+                values.append(result[i][0])
             return values
 
     def times_get_all(self, column, today):

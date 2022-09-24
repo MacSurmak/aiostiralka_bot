@@ -49,6 +49,18 @@ dp = Dispatcher(bot, storage=MemoryStorage())
 db = Database('database.db')
 
 def list_return():
+    """функция парсит все строки из БД о ключах и возвращает словарь со всеми польхователями
+
+        dict:
+            'key': ключ; 
+            'name': имя; 
+            'room': комната;
+            'status': статус использования (вошли или нет); 
+            'expires': истекает (дата в формате int); 
+            'expiration_status': статус ключа (истёк или нет); 
+            'user_id': id пользователя, которому привязан ключ; 
+            'nickname': имя пользователя в ТГ, к которому привязан ключ
+    """
     result = db.keys_get_all_dict()
     answer = []
     for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
@@ -72,7 +84,7 @@ def test_key(from_id):
         from_id (int): id пользователя
 
     Returns:
-        bool: False если ключ истёк; True если ключ не истёк
+        bool: False если ключ истёк; True если ключ не истёк; 'enterkey' если ключ по id не найден
     """
     key = db.users_get(from_id, 'key')[0]
     if key == None:
@@ -84,22 +96,15 @@ def test_key(from_id):
 
 @dp.message_handler(commands=['start'])
 async def start(message: types.Message):
-    """ответ на хендлер start 
-
-    Args:
-        message (types.Message): message от пользователя
-    """
-    if bool(db.users_get(message.from_id, '*')):
-        if test_key(message.from_id) == 'enterkey':
-            
-        elif test_key(message.from_id):
-            pass
-        elif not test_key(message.from_id):
+    if bool(db.users_get(message.from_user, '*')):
+        if test_key(message.from_user) == 'enterkey':
+            await message.answer('Снова привет, для продолжения работы вам необходима авторизоваться. Связитесь с администратором или пришли мне ноывй ключ:', reply_markup=markups.admins_call_markup)
+        elif not test_key(message.from_user):
             await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-    elif not bool(db.users_get(message.from_id, '*')):
+    elif not bool(db.users_get(message.from_user, '*')):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         await FSMList.enterkey.set()
-        db.add_user(message.from_id)
+        db.add_user(message.from_user)
 
 @dp.message_handler()
 async def status_startup(message: types.Message, state: FSMContext):
@@ -116,10 +121,9 @@ async def status_startup(message: types.Message, state: FSMContext):
         await FSMList.enterkey.set()
         db.add_user(message.from_id)
 
-@dp.message_handler(lambda message: re.fullmatch('\d{3,4}-\w{1,}-\d{6}', message.text))
-async def enterkey(message: types.Message, state: FSMContext):
+# @dp.message_handler(lambda message: re.fullmatch('\d{3,4}-\w{1,}-\d{6}', message.text))
+# async def enterkey(message: types.Message, state: FSMContext):
     
-
 @dp.message_handler(commands=['admin'])
 async def admin(message: types.Message):
     if not message.from_id in admin:

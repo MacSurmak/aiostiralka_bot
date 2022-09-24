@@ -44,13 +44,13 @@ class Database:
 
         Args:
             user_id (int): индивидуальный ключ пользователя
-            column (string): нужная колонка, которую нужно получить
+            column (string): колонка, которую нужно получить
 
         Returns:
             strint: информация из таблицы users по указанной колонке
         """
         with self.connection:
-            result = self.cursor.execute(f"SELECT {column} FROM users WHERE user_id = ?", (user_id,)).fetchall()
+            result = self.cursor.execute(f"SELECT {column} FROM users WHERE user_id = ?", (user_id, )).fetchall()
             values = []
             for i in range(len(result)):
                 values.append(result[i][0])
@@ -83,6 +83,19 @@ class Database:
             return values
 
     def keys_get_all_dict(self):
+        """функция парсинга 
+
+        Returns:
+            dict: 
+                'key': ключ; 
+                'name': имя; 
+                'room': комната;
+                'status': статус использования (вошли или нет); 
+                'expires': истекает (дата в формате int); 
+                'expiration_status': статус ключа (истёк или нет); 
+                'user_id': id пользователя, которому привязан ключ; 
+                'nickname': имя пользователя в ТГ, к которому привязан ключ
+        """
         data_dict = []
         with self.connection:
             for i in range(1, len(self.cursor.execute(f"SELECT id FROM keys").fetchall()) + 1):

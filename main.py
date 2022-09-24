@@ -407,6 +407,7 @@ async def everyday_expiration():
 
 async def scheduler():
     aioschedule.every(1).days.at('11:00').do(everyday_expiration)
+    aioschedule.every(1).days.at('01:00').do(asyncfuncs.make_days)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)

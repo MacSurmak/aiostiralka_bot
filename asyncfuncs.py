@@ -5,6 +5,7 @@ import datetime
 import asyncfuncs
 import keygen
 from database import Database
+import datetime
 
 db = Database('database.db')
 
@@ -28,30 +29,28 @@ weekdays = {
     7: 'воскресенье'
 }
 
-today = datetime.datetime.today()
-if today.time().hour > 7:
-    today = datetime.datetime(today.year, today.month, today.day, 0, 0)
-    delta = datetime.timedelta(days=1)
-    today = today + delta
-else:
-    today = datetime.datetime(today.year, today.month, today.day, 0, 0)
-num = len(db.times_get_all('*', today))
-needed_rows = 98 - num
-needed_days = int(needed_rows / 7)
+async def make_days():
+    today = datetime.datetime.today()
+    if today.time().hour > 7:
+        today = datetime.datetime(today.year, today.month, today.day, 0, 0)
+        delta = datetime.timedelta(days=1)
+        today = today + delta
+    else:
+        today = datetime.datetime(today.year, today.month, today.day, 0, 0)
+    num = len(db.times_get_all('*', today))
+    needed_rows = 98 - num
+    needed_days = int(needed_rows / 7)
 
-
-for day in range(needed_days, 0, -1):    
-    day_shift = 14 - day
-    delta = datetime.timedelta(days = day_shift)    
-    out_day = today + delta
-    weekday = weekdays[out_day.isoweekday()]
-    for i in times:
-        delta_time = datetime.timedelta(hours=i.hour, minutes=i.minute)
-        time = out_day + delta_time
-        delta_time_end = datetime.timedelta(hours=2)
-        time_end = time + delta_time_end
-        db.add_times_start(time)
-        db.times_set(time, 'datetime_end', time_end)
-        db.times_set(time, 'weekday', weekday)
-
-print(db.get_times('2022-09-20 07:00:00', 'datetime_end')[0])
+    for day in range(needed_days, 0, -1):    
+        day_shift = 14 - day
+        delta = datetime.timedelta(days = day_shift)    
+        out_day = today + delta
+        weekday = weekdays[out_day.isoweekday()]
+        for i in times:
+            delta_time = datetime.timedelta(hours=i.hour, minutes=i.minute)
+            time = out_day + delta_time
+            delta_time_end = datetime.timedelta(hours=2)
+            time_end = time + delta_time_end
+            db.add_times_start(time)
+            db.times_set(time, 'datetime_end', time_end)
+            db.times_set(time, 'weekday', weekday)

@@ -1,5 +1,3 @@
-from cgitb import reset
-import re
 import sqlite3
 import datetime
 
@@ -13,6 +11,19 @@ class Database:
         """
         self.connection = sqlite3.connect(db_file)
         self.cursor = self.connection.cursor()
+
+    def add_user(self, user_id):
+        """Добавление пользователя
+
+        Args:
+            user_id (int): индивидуальный ключ бота
+
+        Returns:
+            bool: ?
+        """
+        with self.connection:
+           return self.cursor.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))    
+
 
     def users_set(self, user_id, column, value):
             """Запись какого-либо параметра пользователя в БД
@@ -44,6 +55,10 @@ class Database:
             for i in range(len(result)):
                 values.append(result[i][0])
             return values
+
+    def add_key(self, key):
+        with self.connection:
+           return self.cursor.execute("INSERT INTO keys (key) VALUES (?)", (key,))
 
     def keys_set(self, key, column, value):
             """Запись какого-либо параметра ключа в БД
@@ -80,22 +95,6 @@ class Database:
     def keys_get_all(self, column):
         with self.connection:
             return self.cursor.execute(f"SELECT {column} FROM keys").fetchall()
-
-    def add_user(self, user_id):
-        """Добавление пользователя
-
-        Args:
-            user_id (int): индивидуальный ключ бота
-
-        Returns:
-            bool: ?
-        """
-        with self.connection:
-           return self.cursor.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))    
-
-    def add_key(self, key):
-        with self.connection:
-           return self.cursor.execute("INSERT INTO keys (key) VALUES (?)", (key,))
 
     def add_times_start(self, time_start):
         with self.connection:

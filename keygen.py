@@ -20,6 +20,9 @@ class vars:
     key = ''
     flag = 0
     msg = {}
+    list_number = 0
+    len_list = 0
+    return_list = dict()
 
 def generate(user, data):
     """Функция генерации индивидуального ключа

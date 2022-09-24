@@ -82,6 +82,16 @@ class Database:
                 values.append(result[i][0])
             return values
 
+    def keys_get_all_dict(self):
+        data_dict = []
+        with self.connection:
+            for i in range(1, len(self.cursor.execute(f"SELECT id FROM keys").fetchall()) + 1):
+                data_dict.append({"key": self.cursor.execute(f"SELECT key FROM keys WHERE id = ?", (i,)).fetchone(), "name": self.cursor.execute(f"SELECT name FROM keys WHERE id = ?", (i,)).fetchone(),\
+                                "room": self.cursor.execute(f"SELECT room FROM keys WHERE id = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM keys WHERE id = ?", (i,)).fetchone(),\
+                                "expires": self.cursor.execute(f"SELECT expires FROM keys WHERE id = ?", (i,)).fetchone(), "expiration_status": self.cursor.execute(f"SELECT expiration_status FROM keys WHERE id = ?", (i,)).fetchone(),\
+                                "user_id": self.cursor.execute(f"SELECT user_id FROM keys WHERE id = ?", (i,)).fetchone(), "nickname": self.cursor.execute(f"SELECT nickname FROM keys WHERE id = ?", (i,)).fetchone()})
+        return data_dict
+
     def keys_get_all(self, column):
         with self.connection:
             return self.cursor.execute(f"SELECT {column} FROM keys").fetchall()

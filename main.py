@@ -96,15 +96,15 @@ def test_key(from_id):
 
 @dp.message_handler(commands=['start'])
 async def start(message: types.Message):
-    if bool(db.users_get(message.from_user, '*')):
-        if test_key(message.from_user) == 'enterkey':
+    if bool(db.users_get(message.from_id, '*')):
+        if test_key(message.from_id) == 'enterkey':
             await message.answer('Снова привет, для продолжения работы вам необходима авторизоваться. Связитесь с администратором или пришли мне ноывй ключ:', reply_markup=markups.admins_call_markup)
-        elif not test_key(message.from_user):
+        elif not test_key(message.from_id):
             await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-    elif not bool(db.users_get(message.from_user, '*')):
+    elif not bool(db.users_get(message.from_id, '*')):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         await FSMList.enterkey.set()
-        db.add_user(message.from_user)
+        db.add_user(message.from_id)
 
 @dp.message_handler()
 async def status_startup(message: types.Message, state: FSMContext):
@@ -155,7 +155,7 @@ async def room(message: types.Message, state: FSMContext):
     try:
         room = int(room)
     except ValueError:
-        await message.answer('Некорректно указан номер комнаты!')
+        await message.answer('Некорректно указан номер комнаты! Комната это цифры.')
     if (room < 200 or room >= 500) and room != 1221:
         await message.answer('Эта комната не принадлежит геофаку! Попробуй ещё раз!')
     else:

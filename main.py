@@ -28,7 +28,6 @@ locale.setlocale(
     locale="Russian"
 )
 
-
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())

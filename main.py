@@ -5,6 +5,7 @@ from cgitb import text
 from codecs import ignore_errors
 from email import message
 import logging
+import re
 from re import S
 from tkinter.messagebox import NO
 from aiogram import Bot, Dispatcher, executor, types
@@ -30,7 +31,16 @@ locale.setlocale(
     locale="Russian"
 )
 
-NUMBER_OF_KEYS_PER_PAGE = int(5)
+NUMBER_OF_KEYS_PER_PAGE = int(3)
+
+class FSMAdmin(StatesGroup):
+    room = State()
+    name = State()
+
+class FSMList(StatesGroup):
+    next = State()
+    back = State()
+    enterkey = State()
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
@@ -50,7 +60,7 @@ def list_return():
             if str(*result[i]['status']) == 'signed':
                 mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
             elif str(*result[i]['status']) == 'not_signed':
-                mes += f"{str(*result[i]['key'])}\nНа имя: {str(*result[i]['name'])}\nИз комнаты: {str(*result[i]['room'])}\nСтатус: {key_status[str(*result[i]['expiration_status'])]}\n\n"
+                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
         answer.append(mes)
     vars.len_list = len(result)
     vars.return_list = answer
@@ -65,10 +75,12 @@ def test_key(from_id):
         bool: False если ключ истёк; True если ключ не истёк
     """
     key = db.users_get(from_id, 'key')[0]
-    if db.keys_get(key, 'expiration_status') == 'expired' and db.users_get(from_id, 'status')[0] != 'enterkey':
-        db.users_set(message.from_id, 'status', 'enterkey')
-        return False
-    else: return True
+    if key == None:
+        return 'enterkey'
+    else:
+        if db.keys_get(key, 'expiration_status') == 'expired':
+            return False
+        else: return True
 
 @dp.message_handler(commands=['start'])
 async def start(message: types.Message):
@@ -77,18 +89,39 @@ async def start(message: types.Message):
     Args:
         message (types.Message): message от пользователя
     """
-    if bool(db.users_get(message.from_id, '*')):        
-        status = db.users_get(message.from_id, 'status')[0]
-        if status == 'enterkey':
-            await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
-        else:
-            await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
-    else:
+    if bool(db.users_get(message.from_id, '*')):
+        if test_key(message.from_id) == 'enterkey':
+            
+        elif test_key(message.from_id):
+            pass
+        elif not test_key(message.from_id):
+            await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
+    elif not bool(db.users_get(message.from_id, '*')):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
+        await FSMList.enterkey.set()
         db.add_user(message.from_id)
 
+@dp.message_handler()
+async def status_startup(message: types.Message, state: FSMContext):
+    if bool(db.users_get(message.from_id, '*')):
+        if test_key(message.from_id) == 'enterkey':
+            await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
+            await FSMList.enterkey.set()
+        elif test_key(message.from_id):
+            await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
+        elif not test_key(message.from_id):
+            await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
+    elif not bool(db.users_get(message.from_id, '*')):
+        await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
+        await FSMList.enterkey.set()
+        db.add_user(message.from_id)
+
+@dp.message_handler(lambda message: re.fullmatch('\d{3,4}-\w{1,}-\d{6}', message.text))
+async def enterkey(message: types.Message, state: FSMContext):
+    
+
 @dp.message_handler(commands=['admin'])
-async def start(message: types.Message):
+async def admin(message: types.Message):
     if not message.from_id in admin:
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
     elif(db.users_get(message.from_id, 'access')[0] != 'admin'):
@@ -96,14 +129,6 @@ async def start(message: types.Message):
         await message.answer("Активирован профиль администратора ;)\n\tМеню администратора", reply_markup=markups.admin_markup)
     else:
         await message.answer("Ты уже админ! Куда больше то?", reply_markup=markups.admin_markup)
-
-class FSMAdmin(StatesGroup):
-    room = State()
-    name = State()
-
-class FSMList(StatesGroup):
-    next = State()
-    back = State()
 
 @dp.callback_query_handler(text="keygen", state=None)
 async def generate_key(call: types.CallbackQuery):

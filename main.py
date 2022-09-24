@@ -1,5 +1,6 @@
 # from concurrent.futures.process import _MAX_WINDOWS_WORKERS
 # from curses.ascii import FS
+from asyncio import constants
 from cgitb import text
 from codecs import ignore_errors
 from email import message
@@ -19,6 +20,7 @@ from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from keygen import vars
 import aioschedule
 import asyncio
+from aiogram.utils.markdown import hspoiler
 from datetime import date, datetime, timedelta
 import asyncfuncs
 import os
@@ -28,12 +30,30 @@ locale.setlocale(
     locale="Russian"
 )
 
+NUMBER_OF_KEYS_PER_PAGE = int(5)
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())
 
 db = Database('database.db')
+
+def list_return():
+    result = db.keys_get_all_dict()
+    answer = []
+    for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
+        mes = ""
+        for i in range(j, j + NUMBER_OF_KEYS_PER_PAGE):
+            if (i >= len(result)): continue
+            words = {'signed': 'привязан', 'not_signed': 'не привязан'}
+            key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {str(*result[i]["expires"])}'}
+            if str(*result[i]['status']) == 'signed':
+                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+            elif str(*result[i]['status']) == 'not_signed':
+                mes += f"{str(*result[i]['key'])}\nНа имя: {str(*result[i]['name'])}\nИз комнаты: {str(*result[i]['room'])}\nСтатус: {key_status[str(*result[i]['expiration_status'])]}\n\n"
+        answer.append(mes)
+    vars.len_list = len(result)
+    vars.return_list = answer
 
 def test_key(from_id):
     """Функция проверки истёкшего ключа
@@ -71,13 +91,19 @@ async def start(message: types.Message):
 async def start(message: types.Message):
     if not message.from_id in admin:
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
-    else:
+    elif(db.users_get(message.from_id, 'access')[0] != 'admin'):
         db.users_set(message.from_id, 'access', 'admin')
         await message.answer("Активирован профиль администратора ;)\n\tМеню администратора", reply_markup=markups.admin_markup)
+    else:
+        await message.answer("Ты уже админ! Куда больше то?", reply_markup=markups.admin_markup)
 
 class FSMAdmin(StatesGroup):
     room = State()
     name = State()
+
+class FSMList(StatesGroup):
+    next = State()
+    back = State()
 
 @dp.callback_query_handler(text="keygen", state=None)
 async def generate_key(call: types.CallbackQuery):
@@ -114,24 +140,43 @@ async def name(message: types.Message, state: FSMContext):
     async with state.proxy() as data:
         data["name"] = message.text
     key = keygen.generate(message.from_id, data)
-    await message.answer(f'Создан новый ключ для пользователя {data["name"]} из комнаты {data["room"]}')
-    await message.answer(key)
-    await message.answer('Меню администратора', reply_markup=markups.admin_markup)
+    await message.answer(f'Создан новый ключ для пользователя {data["name"]} из комнаты {data["room"]}', reply_markup=types.ReplyKeyboardRemove())
+    await message.answer("<tg-spoiler>"+key+"</tg-spoiler>", parse_mode="HTML", reply_markup=markups.admin_markup)
+    # await message.answer('Меню администратора', reply_markup=markups.admin_markup)
     await state.finish()
 
 @dp.callback_query_handler(text="keys", state=None)
 async def list_keys(call: types.CallbackQuery):
-    result = db.keys_get_all('key, name, room, status, expires, expiration_status, user_id, nickname')
-    for i in range(len(result)):
-        words = {'signed': 'привязан', 'not_signed': 'не привязан'}
-        expires = result[i][4]
-        key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {expires}'}
-        if result[i][3] == 'signed':
-            answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n<b>К пользователю:</b> {result[i][7]}\n<b>Его id:</b> {result[i][6]}\n{key_status[result[i][5]]}'
-        elif result[i][3] == 'not_signed':
-            answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n{key_status[result[i][5]]}'
-        await call.message.answer(answer, parse_mode="HTML")
-        await call.answer()
+    list_return()
+    answer = vars.return_list
+    vars.list_number = 0
+    await call.message.answer(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+    await call.answer()
+
+@dp.callback_query_handler(text="next", state=None)
+async def list_next(call: types.CallbackQuery):
+    answer = vars.return_list
+    vars.list_number += 1
+    if (vars.list_number >= len(answer)-1):
+        await call.message.edit_text(text=str(answer[vars.list_number]) + "Всего ключей: " + str(vars.len_list), parse_mode="HTML", reply_markup=markups.list_back_markup)
+    else:
+        await call.message.edit_text(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+    await call.answer()
+
+@dp.callback_query_handler(text="back", state=None)
+async def list_next(call: types.CallbackQuery):
+    answer = vars.return_list
+    vars.list_number -= 1
+    if (vars.list_number < 1):
+        await call.message.edit_text(text=str(answer[0]), parse_mode="HTML", reply_markup=markups.list_next_markup)
+    else:
+        await call.message.edit_text(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+    await call.answer()
+
+@dp.callback_query_handler(text='go_back', state=None)
+async def admin_console(call: types.CallbackQuery):
+    await call.message.answer("Меню админа", reply_markup=markups.admin_markup)
+    await call.answer()
 
 @dp.callback_query_handler(text="exit", state=None)
 async def exit(call: types.CallbackQuery):
@@ -166,6 +211,7 @@ async def cancel(call: types.CallbackQuery):
     await call.message.answer("Меню пользователя", reply_markup=markups.user_markup)
     await call.answer('Отмена привязки нового кчюча')
 
+@dp.callback_query_handler(text)  
 # @dp.message_handler()
 # async def photo(message: types.Message):
 #     reply_markup = InlineKeyboardMarkup().add(

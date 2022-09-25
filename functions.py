@@ -78,3 +78,41 @@ def daylist(number):
             answer = '✅'
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
     return str(db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d, %B - %A') + "\n" + all_time_today)
+
+
+
+NUMBER_OF_KEYS_PER_PAGE = int(3)
+
+def list_return():
+    result = db.keys_get_all_dict()
+    answer = []
+    for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
+        mes = ""
+        for i in range(j, j + NUMBER_OF_KEYS_PER_PAGE):
+            if (i >= len(result)): continue
+            words = {'signed': 'привязан', 'not_signed': 'не привязан'}
+            key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {str(*result[i]["expires"])}'}
+            if str(*result[i]['status']) == 'signed':
+                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+            elif str(*result[i]['status']) == 'not_signed':
+                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+        answer.append(mes)
+    vars.len_list = len(result)
+    vars.return_list = answer
+
+def test_key(from_id):
+    """Функция проверки истёкшего ключа
+
+    Args:
+        from_id (int): id пользователя
+
+    Returns:
+        bool: False если ключ истёк; True если ключ не истёк
+    """
+    key = db.users_get(from_id, 'key')[0]
+    if key == None:
+        return None
+    else:
+        if db.keys_get(key, 'expiration_status') == 'expired':
+            return False
+        else: return True

@@ -79,11 +79,38 @@ def daylist(number):
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
     return str(db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d, %B - %A') + "\n" + all_time_today)
 
+def test_key(from_id):
+    """Функция проверки истёкшего ключа
 
+    Args:
+        from_id (int): id пользователя
+
+    Returns:
+        bool: False если ключ истёк; True если ключ не истёк; 'enterkey' если ключ по id не найден
+    """
+    key = db.users_get(from_id, 'key')[0]
+    if key == None:
+        return None
+    else:
+        if db.keys_get(key, 'expiration_status') == 'expired':
+            return False
+        else: return True
 
 NUMBER_OF_KEYS_PER_PAGE = int(3)
 
 def list_return():
+    """функция парсит все строки из БД о ключах и возвращает словарь со всеми пользователями
+
+        dict:
+            'key': ключ; 
+            'name': имя; 
+            'room': комната;
+            'status': статус использования (вошли или нет); 
+            'expires': истекает (дата в формате int); 
+            'expiration_status': статус ключа (истёк или нет); 
+            'user_id': id пользователя, которому привязан ключ; 
+            'nickname': имя пользователя в ТГ, к которому привязан ключ
+    """
     result = db.keys_get_all_dict()
     answer = []
     for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
@@ -99,20 +126,3 @@ def list_return():
         answer.append(mes)
     vars.len_list = len(result)
     vars.return_list = answer
-
-def test_key(from_id):
-    """Функция проверки истёкшего ключа
-
-    Args:
-        from_id (int): id пользователя
-
-    Returns:
-        bool: False если ключ истёк; True если ключ не истёк
-    """
-    key = db.users_get(from_id, 'key')[0]
-    if key == None:
-        return None
-    else:
-        if db.keys_get(key, 'expiration_status') == 'expired':
-            return False
-        else: return True

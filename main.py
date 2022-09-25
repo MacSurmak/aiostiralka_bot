@@ -29,14 +29,14 @@ locale.setlocale(
     locale="Russian"
 )
 
-# class FSMAdmin(StatesGroup):
-#     room = State()
-#     name = State()
+class FSMAdmin(StatesGroup):
+    room = State()
+    name = State()
 
-# class FSMList(StatesGroup):
-#     next = State()
-#     back = State()
-#     enterkey = State()
+class FSMList(StatesGroup):
+    next = State()
+    back = State()
+    enterkey = State()
 
 
 #####################################################
@@ -58,19 +58,19 @@ async def start(message: types.Message):
     Args:
         message (types.Message): message от пользователя
     """
-    if bool(db.users_get(message.from_id, '*')): # Если пользователь есть
-        if db.users_get(message.from_id, 'status') == 'enterkey': # Если пользователь не ввёл ключ
+    if bool(db.users_get(message.from_id, '*')[0]): # Если пользователь есть
+        if db.users_get(message.from_id, 'status')[0] == 'enterkey': # Если пользователь не ввёл ключ
             await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         else: 
             if not test_key(message.from_id): # Если пользователь ввёл ключ, но тот истёк
                 await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
             else: # Если пользователь ввёл ключ и всё хорошо, и слава тебе, Господи
                 await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
-    elif not bool(db.users_get(message.from_id, '*')): # Если пользователя нет
+    elif not bool(db.users_get(message.from_id, '*')[0]): # Если пользователя нет
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         db.add_user(message.from_id) # Теперь он есть
 
-@dp.message_handler(lambda message: db.users_get(message.from_id, 'status') == 'enterkey')
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
 async def status_startup(message: types.Message):
     """Хендлер активируется, только если у пользователя статус 'enterkey'
 
@@ -90,18 +90,19 @@ async def status_startup(message: types.Message):
         await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=markups.yesno_markup)
         db.users_set(message.from_id, 'key', key)
 
-@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status') == 'enterkey', text='yes')
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='yes')
 async def set_key_yes(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
-    key = db.users_get(call.message.chat.id, 'key')
+    key = db.users_get(call.message.chat.id, 'key')[0]
     db.keys_set(key, 'status', 'signed')
     db.keys_set(key, 'user_id', call.message.chat.id)
     db.keys_set(key, 'nickname', call.message.chat.username)
     await call.message.edit_text(text='Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
 
-@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status') == 'enterkey', text='no')
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='no')
 async def set_key_no(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'key', None)
+    await call.message.edit_text(text='Повтори ввод или свяжись с админами:', reply_markup=None)
 
 
 #####################################################

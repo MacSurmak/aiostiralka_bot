@@ -89,7 +89,7 @@ async def update_expiration_status():
 def daylist(number):
     date_today = (date.today() + timedelta(days=number)).strftime("%Y-%m-%d") #изменить
     all_time_today = ""
-    for i in asyncfuncs.times:
+    for i in times:
         if  db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
             answer = '❌'
         else:
@@ -153,11 +153,11 @@ async def make_days():
     else:
         today = datetime.datetime(today.year, today.month, today.day, 0, 0)
     num = len(db.times_get_all('*', today))
-    needed_rows = 98 - num
+    needed_rows = 105 - num
     needed_days = int(needed_rows / 7)
 
     for day in range(needed_days, 0, -1):    
-        day_shift = 14 - day
+        day_shift = 15 - day
         delta = datetime.timedelta(days = day_shift)    
         out_day = today + delta
         weekday = weekdays[out_day.isoweekday()]

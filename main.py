@@ -16,7 +16,7 @@ from aiogram.dispatcher import FSMContext
 from aiogram.dispatcher.filters.state import State, StatesGroup
 from aiogram.dispatcher.filters import Text
 from aiogram.contrib.fsm_storage.memory import MemoryStorage
-from functions import vars, list_return, test_key
+from functions import vars, list_return, test_key, make_days
 import aioschedule
 import asyncio
 from aiogram.utils.markdown import hspoiler
@@ -25,12 +25,11 @@ import asyncfuncs
 import os
 import locale
 
-locale.setlocale(category=locale.LC_ALL, locale="Russian")
-
 
 #####################################################
 # Создание основных объектов программы
 #####################################################
+locale.setlocale(category=locale.LC_ALL, locale="Russian")
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())
@@ -57,7 +56,8 @@ async def start(message: types.Message):
                 await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
     elif not db.users_get(message.from_id, '*'):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
-        db.users_add(message.from_id)
+        db.users_add(message.from_id)       
+        db.users_set(message.from_id, 'nickname', message.from_user)
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
 async def status_startup(message: types.Message):
@@ -86,7 +86,6 @@ async def set_key_yes(call: types.CallbackQuery):
     db.keys_set(key, 'status', 'signed')
     db.keys_set(key, 'user_id', call.message.chat.id)
     db.keys_set(key, 'nickname', call.message.chat.username)
-    db.users_set(call.message.chat.id, 'nickname', call.message.chat.username)
     await call.message.edit_text(text='Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='no')
@@ -201,31 +200,78 @@ async def admin_console(call: types.CallbackQuery):
 #####################################################
 # Обработка пользовательского функционала (наконец-то)
 #####################################################  
-@dp.callback_query_handler(text='sign')
-async def sign_up(call: types.CallbackQuery):
-    if test_key(call.message.chat.id):
-        await call.message.edit_text("Тебя наебали нет тут никакой стирки")
-    else:
-        await call.message.edit_text("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
 
+###### Вывод профиля ######
 @dp.callback_query_handler(text='profile')
 async def profile(call: types.CallbackQuery):
     key = db.users_get(call.message.chat.id, 'key')[0]
     name = db.keys_get(key, 'name')[0]
     room = db.keys_get(key, 'room')[0]
     expires = db.keys_get(key, 'expires')[0]
-    await call.message.edit_text(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
+    remaining = db.users_get(call.message.chat.id, 'remaining')[0]
+    await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
     await call.answer()
 
+###### Смена ключа ######
 @dp.callback_query_handler(text='newkey')
 async def new_key(call: types.CallbackQuery):
     await call.message.edit_text("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
+    db.users_set(call.message.chat.id, 'status', 'enternewkey')
     await call.answer()
+
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enternewkey')
+async def status_startup(message: types.Message):
+    """Хендлер активируется, только если у пользователя статус 'enternewkey'
+
+    Args:
+        message (types.Message): message от пользователя
+    """
+    key = message.text
+    old_key = db.users_get(message.from_id, 'key')[0]
+    if not len(db.keys_get(key, '*')):
+        await message.answer('Такого ключа не существует :(\nПовторите ввод:')
+    elif db.keys_get(key, 'status')[0] != 'not_signed':
+        await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
+    elif db.keys_get(key, 'expiration_status')[0] == 'expired':
+        await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
+    else:
+        name = db.keys_get(key, 'name')[0]
+        room = db.keys_get(key, 'room')[0]
+        await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=markups.yesno_markup)
+        db.users_set(message.from_id, 'key', key)
+        db.users_set(message.from_id, 'saved_info', old_key)
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enternewkey', text='yes')
+async def set_key_yes(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'signed')
+    key = db.users_get(call.message.chat.id, 'key')[0]
+    old_key = db.users_get(call.message.chat.id, 'saved_info')[0]
+    db.users_set(call.message.chat.id, 'saved_info', None)
+    db.keys_set(key, 'status', 'signed')
+    db.keys_set(old_key, 'status', 'not_signed')
+    db.keys_set(key, 'user_id', call.message.chat.id)
+    db.keys_set(key, 'nickname', call.message.chat.username)
+    await call.message.edit_text(text='Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enternewkey', text='no')
+async def set_key_no(call: types.CallbackQuery):
+    old_key = db.users_get(call.message.chat.id, 'key')[0]
+    db.users_set(call.message.chat.id, 'key', old_key)    
+    db.users_set(call.message.chat.id, 'saved_info', None)    
+    await call.message.edit_text(text='Повтори ввод или свяжись с админами:', reply_markup=markups.cancel_markup)
 
 @dp.callback_query_handler(text='cancel')
 async def cancel(call: types.CallbackQuery):
-    await call.message.edit_text('Отмена привязки нового кчюча', reply_markup=markups.user_markup)
+    await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
     await call.answer()
+
+###### Запись на стирку ######
+@dp.callback_query_handler(text='sign')
+async def sign_up(call: types.CallbackQuery):
+    if test_key(call.message.chat.id):
+        await call.message.edit_text("Тебя наебали нет тут никакой стирки")
+    else:
+        await call.message.edit_text("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
 
 
 @dp.callback_query_handler(text)  
@@ -424,7 +470,8 @@ async def everyday_expiration():
 
 async def scheduler():
     aioschedule.every(1).days.at('11:00').do(everyday_expiration)
-    aioschedule.every(1).days.at('01:00').do(asyncfuncs.make_days)
+    aioschedule.every(1).days.at('01:00').do(make_days)
+    aioschedule.every(1).days.at('07:00').do(make_days)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)
@@ -432,6 +479,7 @@ async def scheduler():
 async def on_startup(_):
     asyncio.create_task(scheduler())
     await functions.update_expiration_status()
+    await make_days()
 
 if __name__ == '__main__':
     executor.start_polling(dp, skip_updates=True, on_startup=on_startup)

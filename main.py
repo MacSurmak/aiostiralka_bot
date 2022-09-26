@@ -24,19 +24,8 @@ from datetime import date, datetime, timedelta
 import asyncfuncs
 import os
 import locale
-locale.setlocale(
-    category=locale.LC_ALL,
-    locale="Russian"
-)
 
-class FSMAdmin(StatesGroup):
-    room = State()
-    name = State()
-
-class FSMList(StatesGroup):
-    next = State()
-    back = State()
-    enterkey = State()
+locale.setlocale(category=locale.LC_ALL, locale="Russian")
 
 
 #####################################################
@@ -58,17 +47,17 @@ async def start(message: types.Message):
     Args:
         message (types.Message): message от пользователя
     """
-    if bool(db.users_get(message.from_id, '*')[0]): # Если пользователь есть
-        if db.users_get(message.from_id, 'status')[0] == 'enterkey': # Если пользователь не ввёл ключ
+    if db.users_get(message.from_id, '*'):
+        if db.users_get(message.from_id, 'status')[0] == 'enterkey':
             await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         else: 
-            if not test_key(message.from_id): # Если пользователь ввёл ключ, но тот истёк
+            if not test_key(message.from_id):
                 await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-            else: # Если пользователь ввёл ключ и всё хорошо, и слава тебе, Господи
+            else:
                 await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
-    elif not bool(db.users_get(message.from_id, '*')[0]): # Если пользователя нет
+    elif not db.users_get(message.from_id, '*'):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
-        db.add_user(message.from_id) # Теперь он есть
+        db.users_add(message.from_id)
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
 async def status_startup(message: types.Message):
@@ -109,32 +98,37 @@ async def set_key_no(call: types.CallbackQuery):
 # Обработка команды /admin и всех админских функций
 #####################################################  
 @dp.message_handler(commands=['admin'])
-async def admin(message: types.Message):
+async def admin_command(message: types.Message):
     if not message.from_id in admin:
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
     elif(db.users_get(message.from_id, 'access')[0] != 'admin'):
         db.users_set(message.from_id, 'access', 'admin')
-        await message.answer("Активирован профиль администратора ;)\n\tМеню администратора", reply_markup=markups.admin_markup)
+        await message.answer("Активирован профиль администратора ;)", reply_markup=markups.admin_markup)
     else:
         await message.answer("Ты уже админ! Куда больше-то?", reply_markup=markups.admin_markup)
 
-@dp.callback_query_handler(text="keygen", state=None)
-async def generate_key(call: types.CallbackQuery):
-    await FSMAdmin.room.set()
-    await call.message.answer('Введите номер комнаты', reply_markup=markups.cancel)
+###### Выход из меню ######
+@dp.callback_query_handler(text="exit")
+async def exit(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'access', 'user')
+    await call.message.edit_text('Теперь ты снова простой смертный :(', reply_markup=markups.user_markup)
     await call.answer()
 
-@dp.message_handler(Text(equals='Отмена', ignore_case=True), state='*')
-async def exit(message: types.Message, state: FSMContext):
-    current_state = await state.get_state()
-    if current_state is None:
-        return
-    await state.finish()
-    await message.answer("Отменил генерацию ключа", reply_markup=types.ReplyKeyboardRemove())
-    await message.answer('Меню администратора', reply_markup=markups.admin_markup)
+###### Генерация ключа ######
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', text="keygen")
+async def generate_key(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'room')
+    await call.message.edit_text('Введите номер комнаты', reply_markup=markups.cancel_markup)
+    await call.answer()
 
-@dp.message_handler(content_types=['text'], state=FSMAdmin.room)
-async def room(message: types.Message, state: FSMContext):
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', text="cancel")
+async def cancel(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'signed')
+    db.users_set(call.message.chat.id, 'saved_info', None)
+    await call.message.edit_text("Отменил генерацию ключа", reply_markup=markups.admin_markup)
+
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'room')
+async def room(message: types.Message):
     room = message.text
     try:
         room = int(room)
@@ -143,61 +137,69 @@ async def room(message: types.Message, state: FSMContext):
     if (room < 200 or room >= 500) and room != 1221:
         await message.answer('Эта комната не принадлежит геофаку! Попробуй ещё раз!')
     else:
-        async with state.proxy() as data:
-            data["room"] = int(message.text)
-        await FSMAdmin.next()
-        await message.answer('Введите фамилию и имя владельца ключа')
+        db.users_set(message.from_id, 'saved_info', room)
+        db.users_set(message.from_id, 'status', 'name')
+        await message.answer('Введите фамилию и имя владельца ключа', reply_markup=markups.cancel_markup)
 
-@dp.message_handler(content_types=['text'], state=FSMAdmin.name)
-async def name(message: types.Message, state: FSMContext):
-    async with state.proxy() as data:
-        data["name"] = message.text
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'name')
+async def name(message: types.Message):
+    room = db.users_get(message.from_id, 'saved_info')[0]
+    data = {'room': room, 'name': message.text}
     key = functions.generate(message.from_id, data)
-    await message.answer(f'Создан новый ключ для пользователя {data["name"]} из комнаты {data["room"]}', reply_markup=types.ReplyKeyboardRemove())
-    await message.answer("<tg-spoiler>"+key+"</tg-spoiler>", parse_mode="HTML", reply_markup=markups.admin_markup)
-    # await message.answer('Меню администратора', reply_markup=markups.admin_markup)
-    await state.finish()
+    await message.answer(f'<tg-spoiler>{key}</tg-spoiler>', parse_mode="HTML", reply_markup=None)
+    db.users_set(message.from_id, 'status', 'signed')
+    db.users_set(message.from_id, 'saved_info', None)
+    await message.answer(f'Был создан новый ключ для пользователя {data["name"]} из комнаты {data["room"]}', reply_markup=markups.admin_markup)
 
-@dp.callback_query_handler(text="keys", state=None)
+###### Список ключей ######
+@dp.callback_query_handler(text="keys")
 async def list_keys(call: types.CallbackQuery):
-    list_return()
-    answer = vars.return_list
+    answer = list_return()
     vars.list_number = 0
-    await call.message.answer(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(vars.list_number+1)
+    else:
+        page_max = len(db.keys_get_all())
+    await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup) #+ 
     await call.answer()
 
-@dp.callback_query_handler(text="next", state=None)
+@dp.callback_query_handler(text="next")
 async def list_next(call: types.CallbackQuery):
-    answer = vars.return_list
+    answer = list_return()
     vars.list_number += 1
+    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(vars.list_number+1)
+    else:
+        page_max = len(db.keys_get_all())
     if (vars.list_number >= len(answer)-1):
-        await call.message.edit_text(text=str(answer[vars.list_number]) + "Всего ключей: " + str(vars.len_list), parse_mode="HTML", reply_markup=markups.list_back_markup)
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup)
     else:
-        await call.message.edit_text(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     await call.answer()
 
-@dp.callback_query_handler(text="back", state=None)
+@dp.callback_query_handler(text="back")
 async def list_next(call: types.CallbackQuery):
-    answer = vars.return_list
+    answer = list_return()
     vars.list_number -= 1
-    if (vars.list_number < 1):
-        await call.message.edit_text(text=str(answer[0]), parse_mode="HTML", reply_markup=markups.list_next_markup)
+    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(vars.list_number+1)
     else:
-        await call.message.edit_text(text=str(answer[vars.list_number]), parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Всего ключей: " + str(len(answer[1]))
+        page_max = len(db.keys_get_all())
+    if (vars.list_number < 1):
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+    else:
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     await call.answer()
 
-@dp.callback_query_handler(text='go_back', state=None)
+@dp.callback_query_handler(text='go_back')
 async def admin_console(call: types.CallbackQuery):
-    await call.message.answer("Меню админа", reply_markup=markups.admin_markup)
+    await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.admin_markup)
     await call.answer()
 
-@dp.callback_query_handler(text="exit", state=None)
-async def exit(call: types.CallbackQuery):
-    db.users_set(call.message.chat.id, 'access', 'user')
-    # await call.message.delete()
-    await call.message.answer('Меню пользователя', reply_markup=markups.user_markup)
-    await call.answer()
 
+#####################################################
+# Обработка пользовательского функционала (наконец-то)
+#####################################################  
 @dp.callback_query_handler(text='sign', state=None)
 async def sign_up(call: types.CallbackQuery):
     if test_key(call.message.chat.id):

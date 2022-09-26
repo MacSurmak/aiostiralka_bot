@@ -3,6 +3,9 @@ import datetime
 
 class Database:
 
+    #####################################################
+    # Создание объекта
+    #####################################################
     def __init__(self, db_file):
         """Инициализация объекта класса
 
@@ -12,7 +15,11 @@ class Database:
         self.connection = sqlite3.connect(db_file)
         self.cursor = self.connection.cursor()
 
-    def add_user(self, user_id):
+
+    #####################################################
+    # Функции по работе с БД юзеров
+    #####################################################
+    def users_add(self, user_id):
         """Добавление пользователя
 
         Args:
@@ -23,7 +30,6 @@ class Database:
         """
         with self.connection:
            return self.cursor.execute("INSERT INTO users (user_id) VALUES (?)", (user_id,))    
-
 
     def users_set(self, user_id, column, value):
             """Запись какого-либо параметра пользователя в БД
@@ -56,7 +62,41 @@ class Database:
                 values.append(result[i][0])
             return values
 
-    def add_key(self, key):
+    def users_get_all(self):
+        """функция парсинга 
+
+        Returns:
+            dict: 
+                'user_id': айди тг; 
+                'nickname': ник тг; 
+                'key': привязанный ключ;
+                'status': статус состояния в боте; 
+                'access': админ или нет; 
+        """
+        data_dict = []
+        with self.connection:
+            for i in range(1, len(self.cursor.execute(f"SELECT user_id FROM users").fetchall()) + 1):
+                data_dict.append({"user_id": self.cursor.execute(f"SELECT user_id FROM users WHERE user_id = ?", (i,)).fetchone(),"nickname": self.cursor.execute(f"SELECT nickname FROM users WHERE user_id = ?", (i,)).fetchone(),\
+                                "key": self.cursor.execute(f"SELECT key FROM users WHERE user_id = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM users WHERE user_id = ?", (i,)).fetchone(),\
+                                "access": self.cursor.execute(f"SELECT access FROM users WHERE user_id = ?", (i,)).fetchone()[0]})
+        return data_dict
+
+    def users_del(self, user_id):
+            """Удаление пользователя
+
+            Args:
+                user_id (int): индивидуальный ключ бота
+
+            Returns:
+                bool: ?
+            """
+            with self.connection:
+                return self.cursor.execute("DELETE from users where user_id = ?", (user_id,))
+
+    #####################################################
+    # Функции по работе с БД ключей
+    #####################################################
+    def keys_add(self, key):
         with self.connection:
            return self.cursor.execute("INSERT INTO keys (key) VALUES (?)", (key,))
 
@@ -82,7 +122,7 @@ class Database:
                 values.append(result[i][0])
             return values
 
-    def keys_get_all_dict(self):
+    def keys_get_all(self):
         """функция парсинга 
 
         Returns:
@@ -98,17 +138,29 @@ class Database:
         """
         data_dict = []
         with self.connection:
-            for i in range(1, len(self.cursor.execute(f"SELECT id FROM keys").fetchall()) + 1):
-                data_dict.append({"key": self.cursor.execute(f"SELECT key FROM keys WHERE id = ?", (i,)).fetchone(), "name": self.cursor.execute(f"SELECT name FROM keys WHERE id = ?", (i,)).fetchone(),\
-                                "room": self.cursor.execute(f"SELECT room FROM keys WHERE id = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM keys WHERE id = ?", (i,)).fetchone(),\
-                                "expires": self.cursor.execute(f"SELECT expires FROM keys WHERE id = ?", (i,)).fetchone(), "expiration_status": self.cursor.execute(f"SELECT expiration_status FROM keys WHERE id = ?", (i,)).fetchone(),\
-                                "user_id": self.cursor.execute(f"SELECT user_id FROM keys WHERE id = ?", (i,)).fetchone(), "nickname": self.cursor.execute(f"SELECT nickname FROM keys WHERE id = ?", (i,)).fetchone()})
+            for i in self.cursor.execute(f"SELECT key FROM keys").fetchall():
+                i = i[0]
+                data_dict.append({"key": self.cursor.execute(f"SELECT key FROM keys WHERE key = ?", (i,)).fetchone(), "name": self.cursor.execute(f"SELECT name FROM keys WHERE key = ?", (i,)).fetchone(),\
+                                "room": self.cursor.execute(f"SELECT room FROM keys WHERE key = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM keys WHERE key = ?", (i,)).fetchone(),\
+                                "expires": self.cursor.execute(f"SELECT expires FROM keys WHERE key = ?", (i,)).fetchone(), "expiration_status": self.cursor.execute(f"SELECT expiration_status FROM keys WHERE key = ?", (i,)).fetchone(),\
+                                "user_id": self.cursor.execute(f"SELECT user_id FROM keys WHERE key = ?", (i,)).fetchone(), "nickname": self.cursor.execute(f"SELECT nickname FROM keys WHERE key = ?", (i,)).fetchone()})
         return data_dict
 
-    def keys_get_all(self, column):
-        with self.connection:
-            return self.cursor.execute(f"SELECT {column} FROM keys").fetchall()
+    def keys_del(self, key):
+            """Удаление ключа
 
+            Args:
+                user_id (int): индивидуальный ключ бота
+
+            Returns:
+                bool: ?
+            """
+            with self.connection:
+                return self.cursor.execute("DELETE from keys where key = ?", (key,))
+
+    #####################################################
+    # Функции по работе с БД времени записи
+    #####################################################
     def add_times_start(self, time_start):
         with self.connection:
            return self.cursor.execute("INSERT INTO times (datetime_start) VALUES (?)", (time_start,))

@@ -15,14 +15,9 @@ class vars:
 
     name(string) - имя
     """
-    room = 0
-    name = ''
-    key = ''
     flag = 0
     msg = {}
     list_number = 0
-    len_list = 0
-    return_list = dict()
 
 def generate(user, data):
     """Функция генерации индивидуального ключа
@@ -34,7 +29,7 @@ def generate(user, data):
     names = str(data["name"]).split(' ')
     random_integer_array = numpy.random.random_integers(0, 9, 6)
     key = str(data["room"]) + "-" + str(names[0]).lower() + "-" + ''.join(str(x) for x in random_integer_array)
-    db.add_key(key)
+    db.keys_add(key)
     db.keys_set(key, 'generated_by', user)
     db.keys_set(key, 'room', data["room"])
     db.keys_set(key, 'name', data["name"])
@@ -42,13 +37,13 @@ def generate(user, data):
     return(key)
 
 async def update_expiration_status():
-    result = db.keys_get_all('key, name, room, status, expires, expiration_status')
+    result = db.keys_get_all()
     people = []
     for i in range(len(result)):
-        key = result[i][0]
-        expires = result[i][4].split('.')
-        status = result[i][3]
-        id = db.keys_get(key, 'user_id')[0]
+        key = result[i]['key'][0]
+        expires = result[i]['expires'][0].split('.')
+        status = result[i]['status'][0]
+        id = result[i]['user_id'][0]
         date_exp = f'{expires[-1]}{expires[-2]}{expires[-3]}'
         date_now = datetime.now().strftime('%Y%m%d')
         if date_now >= date_exp:
@@ -92,7 +87,7 @@ def test_key(from_id):
     if key == None:
         return None
     else:
-        if db.keys_get(key, 'expiration_status') == 'expired':
+        if db.keys_get(key, 'expiration_status')[0] == 'expired':
             return False
         else: return True
 
@@ -111,7 +106,7 @@ def list_return():
             'user_id': id пользователя, которому привязан ключ; 
             'nickname': имя пользователя в ТГ, к которому привязан ключ
     """
-    result = db.keys_get_all_dict()
+    result = db.keys_get_all()
     answer = []
     for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
         mes = ""
@@ -124,5 +119,4 @@ def list_return():
             elif str(*result[i]['status']) == 'not_signed':
                 mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
         answer.append(mes)
-    vars.len_list = len(result)
-    vars.return_list = answer
+    return answer

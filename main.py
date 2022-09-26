@@ -86,6 +86,7 @@ async def set_key_yes(call: types.CallbackQuery):
     db.keys_set(key, 'status', 'signed')
     db.keys_set(key, 'user_id', call.message.chat.id)
     db.keys_set(key, 'nickname', call.message.chat.username)
+    db.users_set(call.message.chat.id, 'nickname', call.message.chat.username)
     await call.message.edit_text(text='Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='no')
@@ -200,31 +201,32 @@ async def admin_console(call: types.CallbackQuery):
 #####################################################
 # Обработка пользовательского функционала (наконец-то)
 #####################################################  
-@dp.callback_query_handler(text='sign', state=None)
+@dp.callback_query_handler(text='sign')
 async def sign_up(call: types.CallbackQuery):
     if test_key(call.message.chat.id):
-        await call.answer("Запись")
+        await call.message.edit_text("Тебя наебали нет тут никакой стирки")
     else:
-        await call.message.answer("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
+        await call.message.edit_text("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
 
-@dp.callback_query_handler(text='profile', state=None)
+@dp.callback_query_handler(text='profile')
 async def profile(call: types.CallbackQuery):
     key = db.users_get(call.message.chat.id, 'key')[0]
     name = db.keys_get(key, 'name')[0]
     room = db.keys_get(key, 'room')[0]
     expires = db.keys_get(key, 'expires')[0]
-    await call.message.answer(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
+    await call.message.edit_text(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
     await call.answer()
 
-@dp.callback_query_handler(text='newkey', state=None)
+@dp.callback_query_handler(text='newkey')
 async def new_key(call: types.CallbackQuery):
-    await call.message.answer("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
+    await call.message.edit_text("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
     await call.answer()
 
-@dp.callback_query_handler(text='cancel', state=None)
+@dp.callback_query_handler(text='cancel')
 async def cancel(call: types.CallbackQuery):
-    await call.message.answer("Меню пользователя", reply_markup=markups.user_markup)
-    await call.answer('Отмена привязки нового кчюча')
+    await call.message.edit_text('Отмена привязки нового кчюча', reply_markup=markups.user_markup)
+    await call.answer()
+
 
 @dp.callback_query_handler(text)  
 # @dp.message_handler()

@@ -259,6 +259,7 @@ async def set_key_yes(call: types.CallbackQuery):
     db.keys_set(key, 'user_id', call.message.chat.id)
     db.keys_set(key, 'nickname', call.message.chat.username)
     await call.message.edit_text(text='Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
+    await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enternewkey', text='no')
 async def set_key_no(call: types.CallbackQuery):
@@ -266,10 +267,22 @@ async def set_key_no(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'key', old_key)    
     db.users_set(call.message.chat.id, 'saved_info', None)    
     await call.message.edit_text(text='Повтори ввод или свяжись с админами:', reply_markup=markups.cancel_markup)
+    await call.answer()
 
 @dp.callback_query_handler(text='cancel')
 async def cancel(call: types.CallbackQuery):
     await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
+    await call.answer()
+
+###### Связь с админами ######
+@dp.callback_query_handler(text='admins')
+async def admins(call: types.CallbackQuery):
+    await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text='go_back')
+async def exit_to_user(call: types.CallbackQuery):
+    await call.message.edit_text("Меню пользователя", reply_markup=markups.user_markup)
     await call.answer()
 
 ###### Запись на стирку ######
@@ -277,16 +290,18 @@ async def cancel(call: types.CallbackQuery):
 async def sign_up(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'sign_list')
     vars.list_number = 0
-    await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="next")
 async def list_next(call: types.CallbackQuery):
     vars.list_number += 3
     if vars.list_number >= 12:
         vars.list_number = 12
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        # vars.list_number_time = 12
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="back")
@@ -294,17 +309,56 @@ async def list_next(call: types.CallbackQuery):
     vars.list_number -= 3
     if vars.list_number <= 0:
         vars.list_number = 0
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        # vars.list_number_time = 0
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='go_back')
-async def admin_console(call: types.CallbackQuery):
+async def list_back(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.user_markup)
     await call.answer()
 
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='first_day')
+async def list_first_day(call: types.CallbackQuery):
+    await call.message.edit_text(f"{functions.daylist(vars.list_number)}", reply_markup=markups.list_time_return)
+    await call.answer()
+    
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='second_day')
+async def list_second_day(call: types.CallbackQuery):
+    await call.message.edit_text(f"{functions.daylist(vars.list_number+1)}", reply_markup=markups.list_time_return)
+    vars.list_number += 1
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='third_day')
+async def list_third_day(call: types.CallbackQuery):
+    await call.message.edit_text(f"{functions.daylist(vars.list_number+2)}", reply_markup=markups.list_time_return)
+    vars.list_number += 2
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='return')
+async def list_return_day(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'sign_list')
+    if vars.list_number <= 0:
+        vars.list_number = 0
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    elif vars.list_number >= 12:
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+    else:
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='7-9')
+async def one_time(call: types.CallbackQuery):
+    date_today = (date.today() + timedelta(days=vars.list_number)).strftime("%Y-%m-%d")
+    if db.get_anything(date_today + ' ' + functions.times[0].strftime('%H:%M:%S'), 'flag')[0]:
+        await call.answer('Время занято')
+    else:
+        db.set_anything(date_today + ' ' + functions.times[0].strftime('%H:%M:%S'), True)
+        await call.message.edit_text("Запись...", reply_markup=markups.list_time_return)
+    await call.answer()
 
 
 @dp.callback_query_handler(text)  

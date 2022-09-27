@@ -101,6 +101,21 @@ def daylist(number):
 ###### Функция убавления кол-ва стирок ######
 # def remaining_user(user_id):
 
+def sign_up(time_num):
+    """Функция записи на время
+
+    Args:
+        time_num (int): номер времени от 0 до 6, где 0 это 7-9, а 6 это 21:45-23:45
+
+    Returns:
+        bool: True - если запись успешна False - если время занято
+    """
+    date_today = (date.today() + timedelta(days=vars.list_number_time)).strftime("%Y-%m-%d")
+    if db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0]:
+        return False
+    else:
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), True)
+        return True
 
 def test_key(from_id):
     """Функция проверки истёкшего ключа

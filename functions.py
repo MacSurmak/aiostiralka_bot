@@ -43,6 +43,8 @@ class vars:
     msg = {}
     list_number = 0
     list_number_time = 0
+    emoji_num = 0
+    EMOJI = ['😭','😞','😢','😔','😩','😤','😡','😦','😪','🥴','😵','🙄','😿','🙀','👄','¿quieres? 🫵']
 
 def generate(user, data):
     """Функция генерации индивидуального ключа
@@ -99,9 +101,6 @@ def daylist(number):
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
     return str(db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d, %B - %A') + "\n" + all_time_today)
 
-###### Функция убавления кол-ва стирок ######
-# def remaining_user(user_id):
-
 def sign_up(time_num, user_id):
     """Функция записи на время
 
@@ -114,11 +113,19 @@ def sign_up(time_num, user_id):
     """
     remaining =  db.users_get(user_id, 'remaining')[0]
     date_today = (date.today() + timedelta(days=vars.list_number_time)).strftime("%Y-%m-%d")
+    key = db.users_get(user_id, 'key')[0]
+    name = db.keys_get(key, 'name')[0]
+    room = db.keys_get(key, 'room')[0]
     if db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0]:
         return "время"
     elif not db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0] and remaining > 0:
-        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), True)
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "flag", True)
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "name", name)
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "room", room)
+        if remaining == 2:
+            db.users_set(user_id, 'first_sign', datetime.datetime.now())
         db.users_set(user_id, 'remaining', remaining-1)
+
         return "успешно"
     elif remaining == 0:
         return "лимит"
@@ -195,3 +202,15 @@ async def make_days():
             db.add_times_start(time)
             db.times_set(time, 'datetime_end', time_end)
             db.times_set(time, 'weekday', weekday)
+
+async def update_remaining():
+    result = db.users_get_all()
+    for i in range(len(result)):
+        user_id = result[i]['user_id'][0]
+        try:
+            first_sign = datetime.datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
+        except TypeError:
+            continue
+        date_now = datetime.datetime.now()
+        if date_now >= first_sign + datetime.timedelta(weeks=2):
+            db.users_set(user_id, 'remaining', '2')

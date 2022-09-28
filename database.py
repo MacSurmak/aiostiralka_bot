@@ -75,10 +75,11 @@ class Database:
         """
         data_dict = []
         with self.connection:
-            for i in range(1, len(self.cursor.execute(f"SELECT user_id FROM users").fetchall()) + 1):
+            for i in self.cursor.execute(f"SELECT user_id FROM users").fetchall():
+                i = i[0]
                 data_dict.append({"user_id": self.cursor.execute(f"SELECT user_id FROM users WHERE user_id = ?", (i,)).fetchone(),"nickname": self.cursor.execute(f"SELECT nickname FROM users WHERE user_id = ?", (i,)).fetchone(),\
                                 "key": self.cursor.execute(f"SELECT key FROM users WHERE user_id = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM users WHERE user_id = ?", (i,)).fetchone(),\
-                                "access": self.cursor.execute(f"SELECT access FROM users WHERE user_id = ?", (i,)).fetchone()[0]})
+                                "access": self.cursor.execute(f"SELECT access FROM users WHERE user_id = ?", (i,)).fetchone(), "first_sign": self.cursor.execute(f"SELECT first_sign FROM users WHERE user_id = ?", (i,)).fetchone()})
         return data_dict
 
     def users_del(self, user_id):
@@ -213,8 +214,8 @@ class Database:
                 values.append(result[i][0])
             return values
 
-    def set_anything(self, time, column):
-        """Функция редактирования состояния ключа
+    def set_anything(self, time, column, var):
+        """Функция редактирования состояния времени
 
         Args:
             time (datatime): время начала записи
@@ -224,7 +225,7 @@ class Database:
             None: None
         """
         with self.connection:
-                return self.cursor.execute(f"UPDATE times SET flag = ? WHERE datetime_start = ?", (column, time, ))
+                return self.cursor.execute(f"UPDATE times SET {column} = ? WHERE datetime_start = ?", (var, time, ))
 
     def times_get_all(self, column, today):
         with self.connection:

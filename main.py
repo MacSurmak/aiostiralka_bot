@@ -23,7 +23,7 @@ import asyncio
 from aiogram.utils.markdown import hspoiler
 from datetime import date, datetime, timedelta
 import locale
-
+import random
 
 #####################################################
 # Создание основных объектов программы
@@ -34,11 +34,15 @@ bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())
 db = Database('database.db')
 
-# @dp.callback_query_handler(lambda call: db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'status')[0] == 'expired', lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey')
-# async def set_key_yes(call: types.CallbackQuery):
-#     db.users_set(call.message.chat.id, 'status', 'enternewkey')
-#     await call.message.edit_text("Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ: ", reply_markup=markups.admins_call_markup)
-    
+
+
+@dp.callback_query_handler(lambda call: db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired', lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
+async def set_key_yes(call: types.CallbackQuery):
+    await call.message.edit_text(f"Срок действия твоего ключа истёк! Свяжись с администратором и замени ключ. {vars.EMOJI[vars.emoji_num]}", reply_markup=markups.user_markup)
+    vars.emoji_num += 1
+    if vars.emoji_num == len(vars.EMOJI):
+        vars.emoji_num = 0
+    await call.answer()
 
 #####################################################
 # Обработка команды /start и дальнейшего ввода ключа
@@ -270,6 +274,7 @@ async def set_key_no(call: types.CallbackQuery):
 
 @dp.callback_query_handler(text='cancel')
 async def cancel(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'signed') 
     await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
     await call.answer()
 
@@ -277,12 +282,6 @@ async def cancel(call: types.CallbackQuery):
 @dp.callback_query_handler(text='admins')
 async def admins(call: types.CallbackQuery):
     await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
-    await call.answer()
-
-@dp.callback_query_handler(text='go_back')
-async def exit_to_user(call: types.CallbackQuery):
-    await call.message.edit_text("Меню пользователя", reply_markup=markups.user_markup)
-    await call.answer()
 
 ###### Запись на стирку ######
 @dp.callback_query_handler(text='sign')
@@ -314,7 +313,7 @@ async def list_next(call: types.CallbackQuery):
         await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
     await call.answer()
 
-@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='go_back')
+@dp.callback_query_handler(text='go_back')
 async def list_back(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.user_markup)
@@ -508,6 +507,7 @@ async def scheduler():
     aioschedule.every(1).days.at('11:00').do(everyday_expiration)
     aioschedule.every(1).days.at('01:00').do(make_days)
     aioschedule.every(1).days.at('07:00').do(make_days)
+    aioschedule.every(1).days.at('01:00').do(functions.update_remaining)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)
@@ -515,6 +515,7 @@ async def scheduler():
 async def on_startup(_):
     asyncio.create_task(scheduler())
     await functions.update_expiration_status()
+    await functions.update_remaining()
     await make_days()
 
 if __name__ == '__main__':

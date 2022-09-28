@@ -95,7 +95,7 @@ def daylist(number):
     all_time_today = ""
     for i in times:
         if  db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
-            answer = '❌'
+            answer = '❌' + " " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'name')[0]).split(' ')[0] + ", " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'room')[0])
         else:
             answer = '✅'
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
@@ -202,15 +202,3 @@ async def make_days():
             db.add_times_start(time)
             db.times_set(time, 'datetime_end', time_end)
             db.times_set(time, 'weekday', weekday)
-
-async def update_remaining():
-    result = db.users_get_all()
-    for i in range(len(result)):
-        user_id = result[i]['user_id'][0]
-        try:
-            first_sign = datetime.datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
-        except TypeError:
-            continue
-        date_now = datetime.datetime.now()
-        if date_now >= first_sign + datetime.timedelta(weeks=2):
-            db.users_set(user_id, 'remaining', '2')

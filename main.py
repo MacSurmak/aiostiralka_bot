@@ -34,8 +34,6 @@ bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())
 db = Database('database.db')
 
-
-
 @dp.callback_query_handler(lambda call: db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired', lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
 async def set_key_yes(call: types.CallbackQuery):
     await call.message.edit_text(f"Срок действия твоего ключа истёк! Свяжись с администратором и замени ключ. {vars.EMOJI[vars.emoji_num]}", reply_markup=markups.user_markup)
@@ -503,11 +501,27 @@ async def everyday_expiration():
             except Exception:
                 pass
 
+async def update_remaining():
+    result = db.users_get_all()
+    for i in range(len(result)):
+        user_id = result[i]['user_id'][0]
+        try:
+            first_sign = datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
+        except TypeError:
+            continue
+        date_now = datetime.now()
+        if date_now >= first_sign + timedelta(weeks=2):
+            db.users_set(user_id, 'remaining', '2')
+            try:
+                await bot.send_message(id, f'У тебя обновился лимит записей')
+            except Exception:
+                pass
+
 async def scheduler():
     aioschedule.every(1).days.at('11:00').do(everyday_expiration)
     aioschedule.every(1).days.at('01:00').do(make_days)
     aioschedule.every(1).days.at('07:00').do(make_days)
-    aioschedule.every(1).days.at('01:00').do(functions.update_remaining)
+    aioschedule.every(30).minutes.do(update_remaining)
     while True:
         await aioschedule.run_pending()
         await asyncio.sleep(1)
@@ -515,7 +529,7 @@ async def scheduler():
 async def on_startup(_):
     asyncio.create_task(scheduler())
     await functions.update_expiration_status()
-    await functions.update_remaining()
+    await update_remaining()
     await make_days()
 
 if __name__ == '__main__':

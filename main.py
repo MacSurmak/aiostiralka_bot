@@ -366,6 +366,7 @@ async def one_time(call: types.CallbackQuery):
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+        
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='9:3-11:3')

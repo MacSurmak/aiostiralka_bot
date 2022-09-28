@@ -213,6 +213,19 @@ class Database:
                 values.append(result[i][0])
             return values
 
+    def set_anything(self, time, column):
+        """Функция редактирования состояния ключа
+
+        Args:
+            time (datatime): время начала записи
+            column (bool): значение столбца True - занят False - свободен
+
+        Returns:
+            None: None
+        """
+        with self.connection:
+                return self.cursor.execute(f"UPDATE times SET flag = ? WHERE datetime_start = ?", (column, time, ))
+
     def times_get_all(self, column, today):
         with self.connection:
             return self.cursor.execute(f"SELECT {column} FROM times WHERE datetime_start > ?", (today,)).fetchall()

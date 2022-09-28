@@ -259,6 +259,7 @@ async def set_key_yes(call: types.CallbackQuery):
     db.keys_set(key, 'user_id', call.message.chat.id)
     db.keys_set(key, 'nickname', call.message.chat.username)
     await call.message.edit_text(text='Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
+    await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enternewkey', text='no')
 async def set_key_no(call: types.CallbackQuery):
@@ -266,10 +267,22 @@ async def set_key_no(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'key', old_key)    
     db.users_set(call.message.chat.id, 'saved_info', None)    
     await call.message.edit_text(text='Повтори ввод или свяжись с админами:', reply_markup=markups.cancel_markup)
+    await call.answer()
 
 @dp.callback_query_handler(text='cancel')
 async def cancel(call: types.CallbackQuery):
     await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
+    await call.answer()
+
+###### Связь с админами ######
+@dp.callback_query_handler(text='admins')
+async def admins(call: types.CallbackQuery):
+    await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text='go_back')
+async def exit_to_user(call: types.CallbackQuery):
+    await call.message.edit_text("Меню пользователя", reply_markup=markups.user_markup)
     await call.answer()
 
 ###### Запись на стирку ######
@@ -277,16 +290,18 @@ async def cancel(call: types.CallbackQuery):
 async def sign_up(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'sign_list')
     vars.list_number = 0
-    await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="next")
 async def list_next(call: types.CallbackQuery):
     vars.list_number += 3
     if vars.list_number >= 12:
         vars.list_number = 12
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        # vars.list_number_time = 12
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="back")
@@ -294,187 +309,154 @@ async def list_next(call: types.CallbackQuery):
     vars.list_number -= 3
     if vars.list_number <= 0:
         vars.list_number = 0
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        # vars.list_number_time = 0
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='go_back')
-async def admin_console(call: types.CallbackQuery):
+async def list_back(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.user_markup)
     await call.answer()
 
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='first_day')
+async def list_first_day(call: types.CallbackQuery):
+    vars.list_number_time = vars.list_number 
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.answer()
+    
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='second_day')
+async def list_second_day(call: types.CallbackQuery):
+    vars.list_number_time = vars.list_number + 1
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.answer()
 
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='third_day')
+async def list_third_day(call: types.CallbackQuery):
+    vars.list_number_time = vars.list_number + 2
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='return')
+async def list_return_day(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'sign_list')
+    if vars.list_number <= 0:
+        vars.list_number = 0
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    elif vars.list_number >= 12:
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+    else:
+        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='7-9')
+async def one_time(call: types.CallbackQuery):
+    if functions.sign_up(0):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='9:3-11:3')
+async def two_time(call: types.CallbackQuery):
+    if functions.sign_up(1):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='12-14')
+async def three_time(call: types.CallbackQuery):
+    if functions.sign_up(2):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='14:3-16:3')
+async def four_time(call: types.CallbackQuery):
+    if functions.sign_up(3):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='17-19')
+async def five_time(call: types.CallbackQuery):
+    if functions.sign_up(4):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='19:3-21:3')
+async def six_time(call: types.CallbackQuery):
+    if functions.sign_up(5):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='21:45-23:45')
+async def seven_time(call: types.CallbackQuery):
+    if functions.sign_up(6):
+        if vars.list_number <= 0:
+            vars.list_number = 0
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        elif vars.list_number >= 12:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        else:
+            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.answer("Запись успешна", show_alert=True)
+    else:
+        await call.answer('Время занято', show_alert=True)
+    await call.answer()
 
 @dp.callback_query_handler(text)  
-# @dp.message_handler()
-# async def photo(message: types.Message):
-#     reply_markup = InlineKeyboardMarkup().add(
-#         InlineKeyboardButton(text="Изменить текст", callback_data="edit_text_all")
-#     )
-#     await message.answer("Начальный текст", reply_markup=reply_markup)
-
-# @dp.callback_query_handler(text="edit_text_all")
-# async def photo_update(query: types.CallbackQuery):
-#     reply_markup = InlineKeyboardMarkup().add(
-#         InlineKeyboardButton(text="Updated button", callback_data="dont_click_me")
-#     )
-#     await query.message.edit_text("Изменил текст", reply_markup=reply_markup)
-# @dp.message_handler()
-# async def logic(message: types.Message):
-#     """функция обработки любого сообщения от пользователя
-
-#     Args:
-#         message (types.Message): message от пользователя
-#     """
-
-#     status = db.users_get(message.from_id, 'status')[0]
-#     access = db.users_get(message.from_id, 'access')[0]
-#     key = db.users_get(message.from_id, 'key')[0]
-#     expiration_status = db.keys_get(key, 'expiration_status')
-
-
-#     if access == 'admin':
-        
-#         if message.text == 'Сгенерировать ключ':
-#             db.users_set(message.from_id, 'status', 'waiting for room')
-#             await message.answer('Введите номер комнаты')
-#         elif message.text == 'Список ключей':
-#             result = db.keys_get_all('key, name, room, status, expires, expiration_status, user_id, nickname')
-#             for i in range(len(result)):
-#                 words = {'signed': 'привязан', 'not_signed': 'не привязан'}
-#                 expires = result[i][4]
-#                 key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {expires}'}
-#                 if result[i][3] == 'signed':
-#                     answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n<b>К пользователю:</b> {result[i][7]}\n<b>Его id:</b> {result[i][6]}\n{key_status[result[i][5]]}'
-#                 elif result[i][3] == 'not_signed':
-#                     answer = f'{result[i][0]}\n\n<b>На имя:</b> {result[i][1]}\n<b>Из комнаты:</b> {result[i][2]}\n<b>Статус:</b> {words[result[i][3]]}\n{key_status[result[i][5]]}'
-#                 await message.answer(answer, parse_mode="HTML")
-#         elif message.text == 'Выход':
-#             db.users_set(message.from_id, 'access', 'user')
-#             db.users_set(message.from_id, 'status', 'signed')
-#             await message.answer('Ты снова простой смертный ;(', reply_markup=markup
-#.user_main)
-
-#         if status == 'waiting for room':
-#             room = message.text
-#             try:
-#                 room = int(room)
-#             except ValueError:
-#                 await message.answer('Некорректно указан номер комнаты!')
-#             if (room < 200 or room >= 500) and room != 1221:
-#                 await message.answer('Эта комната не принадлежит геофаку!')
-#             else:
-#                 vars.room = room
-#                 db.users_set(message.from_id, 'status', 'waiting for name')
-#                 await message.answer('Введите фамилию и имя владельца ключа')
-
-#         if status == 'waiting for name':
-#             name = message.text
-#             vars.name = name
-#             db.users_set(message.from_id, 'status', 'signed')
-#             key = keygen.generate(message.from_id)
-#             await message.answer(f'Создан новый ключ для пользователя {vars.name} из комнаты {vars.room}')
-#             await message.answer(key)
-
-
-#     elif access == 'user':
-
-#         if expiration_status == 'expired' and status != 'enterkey':
-#             await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-#             db.users_set(message.from_id, 'status', 'enterkey')
-
-#         if status == 'enterkey':
-#             vars.key = message.text
-#             if not len(db.keys_get(vars.key, '*')):
-#                 await message.answer('Такого ключа не существует :(\nПовторите ввод:')
-#             elif db.keys_get(vars.key, 'status')[0] != 'not_signed':
-#                 await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
-#             elif db.keys_get(vars.key, 'expiration_status')[0] == 'expired':
-#                 await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
-#             else:
-#                 name = db.keys_get(vars.key, 'name')[0]
-#                 room = db.keys_get(vars.key, 'room')[0]
-#                 await message.answer(f'Ключ на имя {name}, комната {room}. Привязать?', reply_markup=markup
-#.yesno)
-#                 db.users_set(message.from_id, 'status', 'key_yesno_wait_1')
-
-#         if status == 'key_yesno_wait_1':
-#             if message.text == 'Да':
-#                 db.users_set(message.from_id, 'nickname', message.from_user.username)
-#                 db.users_set(message.from_id, 'key', vars.key)
-#                 db.keys_set(vars.key, 'status', 'signed')
-#                 db.keys_set(vars.key, 'user_id', message.from_id)
-#                 db.keys_set(vars.key, 'nickname', message.from_user.username)
-#                 await message.answer('Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=markup
-#.user_main)
-#                 db.users_set(message.from_id, 'status', 'signed')
-#             if message.text == 'Нет':
-#                 await message.answer('Тогда обратись к администратору или введи другой ключ:')
-#                 db.users_set(message.from_id, 'status', 'enterkey')                
-#         if status == 'signed':
-#             if message.text == 'Записаться на стирку':
-#                 db.users_set(message.from_id, 'status', 'signed')
-#                 await message.answer('Выберите день записи:')
-#                 vars.msg = await message.answer(keygen.daylist(0), reply_markup=markup
-#.nextback)
-#                 await message.edit_text("ТЕКСТ")
-#                 db.users_set(message.from_id, 'status', 'waiting for date')
-#             elif message.text == 'Мой профиль':
-#                 key = db.users_get(message.from_id, 'key')[0]
-#                 name = db.keys_get(key, 'name')[0]
-#                 room = db.keys_get(key, 'room')[0]
-#                 expires = db.keys_get(key, 'expires')[0]
-#                 await message.answer(f'<b>Твой ключ:</b> {key}\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML")
-#             elif message.text == 'Сменить ключ':
-#                 db.users_set(message.from_id, 'status', 'enternewkey') 
-#                 await message.answer('Пришли мне новый ключ:', reply_markup=markup
-#.cancel)
-
-#         if status == 'waiting for date':
-#             if message.text == 'Далее':
-#                 vars.flag += 1
-#                 await message.edit_text("ТЕКСТ")
-
-#         if status == 'enternewkey':
-#             if message.text == 'Отмена':
-#                 db.users_set(message.from_id, 'status', 'signed')
-#                 await message.answer('Хорошо, не переживай, твой старый ключ ещё привязан.', reply_markup=markup
-#.user_main)
-#             else:
-#                 vars.key = message.text
-#                 if not len(db.keys_get(vars.key, '*')):
-#                     await message.answer('Такого ключа не существует :(\nПовторите ввод:')
-#                 elif db.keys_get(vars.key, 'status')[0] != 'not_signed':
-#                     await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
-#                 elif db.keys_get(vars.key, 'expiration_status')[0] == 'expired':
-#                     await message.answer('Срок действия этого ключа истёк :(\nПовторите ввод:')
-#                 else:
-#                     name = db.keys_get(vars.key, 'name')[0]
-#                     room = db.keys_get(vars.key, 'room')[0]
-#                     await message.answer(f'Ключ на имя <b>{name}</b>, комната <b>{room}</b>. Привязать?', reply_markup=markup
-#.yesno, parse_mode="HTML")
-#                     db.users_set(message.from_id, 'status', 'key_yesno_wait_2')
-
-#         if status == 'key_yesno_wait_2':
-#             if message.text == 'Да':
-#                 db.users_set(message.from_id, 'key', vars.key)
-#                 db.keys_set(vars.key, 'status', 'signed')
-#                 db.keys_set(key, 'status', 'not_signed')
-#                 db.keys_set(vars.key, 'user_id', message.from_id)
-#                 db.keys_set(vars.key, 'nickname', message.from_user.username)
-#                 await message.answer('Ты успешно сменил(-а) ключ! Теперь тебе снова доступны все функции Стиралка-бота ;)', reply_markup=markup
-#.user_main)
-#                 db.users_set(message.from_id, 'status', 'signed')
-#             if message.text == 'Нет':
-#                 await message.answer('Тогда обратись к администраторам (ссылки ниже) или введи другой ключ:', reply_markup=markup
-#.cancel)
-#                 await message.answer('https://t.me/MacSurmak', reply_markup=markup
-#.cancel)
-#                 await message.answer('https://t.me/xsyushaaa', reply_markup=markup
-#.cancel)
-#                 db.users_set(message.from_id, 'status', 'enternewkey')
 
 async def everyday_expiration():
     """функция проверки срока ключа

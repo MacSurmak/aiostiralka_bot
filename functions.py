@@ -41,6 +41,7 @@ class vars:
     flag = 0
     msg = {}
     list_number = 0
+    list_number_time = 0
 
 def generate(user, data):
     """Функция генерации индивидуального ключа
@@ -96,6 +97,25 @@ def daylist(number):
             answer = '✅'
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
     return str(db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d, %B - %A') + "\n" + all_time_today)
+
+###### Функция убавления кол-ва стирок ######
+# def remaining_user(user_id):
+
+def sign_up(time_num):
+    """Функция записи на время
+
+    Args:
+        time_num (int): номер времени от 0 до 6, где 0 это 7-9, а 6 это 21:45-23:45
+
+    Returns:
+        bool: True - если запись успешна False - если время занято
+    """
+    date_today = (date.today() + timedelta(days=vars.list_number_time)).strftime("%Y-%m-%d")
+    if db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0]:
+        return False
+    else:
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), True)
+        return True
 
 def test_key(from_id):
     """Функция проверки истёкшего ключа

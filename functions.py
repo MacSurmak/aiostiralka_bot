@@ -1,3 +1,4 @@
+from math import remainder
 import uuid
 from database import Database
 from datetime import datetime
@@ -101,21 +102,26 @@ def daylist(number):
 ###### Функция убавления кол-ва стирок ######
 # def remaining_user(user_id):
 
-def sign_up(time_num):
+def sign_up(time_num, user_id):
     """Функция записи на время
 
     Args:
         time_num (int): номер времени от 0 до 6, где 0 это 7-9, а 6 это 21:45-23:45
+        user_id (int): ключ пользователя
 
     Returns:
-        bool: True - если запись успешна False - если время занято
+        string: 
     """
+    remaining =  db.users_get(user_id, 'remaining')[0]
     date_today = (date.today() + timedelta(days=vars.list_number_time)).strftime("%Y-%m-%d")
     if db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0]:
-        return False
-    else:
+        return "время"
+    elif not db.get_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), 'flag')[0] and remaining > 0:
         db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), True)
-        return True
+        db.users_set(user_id, 'remaining', remaining-1)
+        return "успешно"
+    elif remaining == 0:
+        return "лимит"
 
 def test_key(from_id):
     """Функция проверки истёкшего ключа

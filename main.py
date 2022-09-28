@@ -8,6 +8,7 @@ from re import S
 from tkinter.messagebox import NO
 from aiogram import Bot, Dispatcher, executor, types
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
+from numpy import var
 import markups
 import functions
 from database import Database
@@ -21,8 +22,6 @@ import aioschedule
 import asyncio
 from aiogram.utils.markdown import hspoiler
 from datetime import date, datetime, timedelta
-import asyncfuncs
-import os
 import locale
 
 
@@ -353,7 +352,8 @@ async def list_return_day(call: types.CallbackQuery):
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='7-9')
 async def one_time(call: types.CallbackQuery):
-    if functions.sign_up(0):
+    status = functions.sign_up(0, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -362,13 +362,16 @@ async def one_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='9:3-11:3')
 async def two_time(call: types.CallbackQuery):
-    if functions.sign_up(1):
+    status = functions.sign_up(1, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -377,13 +380,16 @@ async def two_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='12-14')
 async def three_time(call: types.CallbackQuery):
-    if functions.sign_up(2):
+    status = functions.sign_up(2, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -392,13 +398,16 @@ async def three_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='14:3-16:3')
 async def four_time(call: types.CallbackQuery):
-    if functions.sign_up(3):
+    status = functions.sign_up(3, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -407,13 +416,16 @@ async def four_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='17-19')
 async def five_time(call: types.CallbackQuery):
-    if functions.sign_up(4):
+    status = functions.sign_up(4, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -422,13 +434,16 @@ async def five_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='19:3-21:3')
 async def six_time(call: types.CallbackQuery):
-    if functions.sign_up(5):
+    status = functions.sign_up(5, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -437,13 +452,16 @@ async def six_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='21:45-23:45')
 async def seven_time(call: types.CallbackQuery):
-    if functions.sign_up(6):
+    status = functions.sign_up(6, call.message.chat.id)
+    if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
@@ -452,8 +470,10 @@ async def seven_time(call: types.CallbackQuery):
         else:
             await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
         await call.answer("Запись успешна", show_alert=True)
-    else:
+    elif status == "время":
         await call.answer('Время занято', show_alert=True)
+    elif status == "лимит":
+        await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
 @dp.callback_query_handler(text)  

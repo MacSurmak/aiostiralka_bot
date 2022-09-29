@@ -1,3 +1,4 @@
+from itertools import count
 from math import remainder
 import uuid
 from database import Database
@@ -5,7 +6,6 @@ from datetime import datetime
 import random
 import numpy
 from datetime import date, datetime, timedelta
-import asyncfuncs
 import aioschedule
 import asyncio
 import datetime
@@ -95,7 +95,7 @@ def daylist(number):
     all_time_today = ""
     for i in times:
         if  db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
-            answer = '❌'
+            answer = '❌' + " " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'name')[0]).split(' ')[0] + ", " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'room')[0])
         else:
             answer = '✅'
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
@@ -164,16 +164,19 @@ def list_return():
     """
     result = db.keys_get_all()
     answer = []
+    count = 0
     for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
         mes = ""
         for i in range(j, j + NUMBER_OF_KEYS_PER_PAGE):
             if (i >= len(result)): continue
             words = {'signed': 'привязан', 'not_signed': 'не привязан'}
             key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {str(*result[i]["expires"])}'}
+            count += 1
+            if count > 3: count = 1
             if str(*result[i]['status']) == 'signed':
-                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+                mes += f"{count} ключ\n<tg-spoiler>{str(*result[i]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
             elif str(*result[i]['status']) == 'not_signed':
-                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+                mes += f"{count} ключ\n<tg-spoiler>{str(*result[i]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
         answer.append(mes)
     return answer
 
@@ -202,15 +205,3 @@ async def make_days():
             db.add_times_start(time)
             db.times_set(time, 'datetime_end', time_end)
             db.times_set(time, 'weekday', weekday)
-
-async def update_remaining():
-    result = db.users_get_all()
-    for i in range(len(result)):
-        user_id = result[i]['user_id'][0]
-        try:
-            first_sign = datetime.datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
-        except TypeError:
-            continue
-        date_now = datetime.datetime.now()
-        if date_now >= first_sign + datetime.timedelta(weeks=2):
-            db.users_set(user_id, 'remaining', '2')

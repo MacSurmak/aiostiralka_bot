@@ -1,3 +1,3 @@
-# token = '5243954046:AAGuJ2T6UwUFF7dxpFcQHxrpMePPFIPbm94'
-token = '5696402633:AAEEmzvm-PfV6qKpKLNPglfQuB1rMOWl7uk' # тестовый
+token = '5243954046:AAGuJ2T6UwUFF7dxpFcQHxrpMePPFIPbm94'
+#token = '5696402633:AAEEmzvm-PfV6qKpKLNPglfQuB1rMOWl7uk' # тестовый
 admin = [391102946, 286042030]

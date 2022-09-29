@@ -116,9 +116,20 @@ class Database:
                 return self.cursor.execute(f"UPDATE keys SET {column} = ? WHERE key = ?", (value, key,))
 
     def keys_get(self, key, column):
+        """функция парсингда любого столбца из БД ключей
+
+        Args:
+            key (int): ключ пользователя
+            column (string): колонка(ки) с которой(ых) нужна инфа
+
+        Returns:
+            list: список значений столбцов
+        """
         with self.connection:
             result = self.cursor.execute(f"SELECT {column} FROM keys WHERE key = ?", (key,)).fetchall()
             values = []
+            if len(result) == 0:
+                return ['удалён']
             for i in range(len(result)):
                 values.append(result[i][0])
             return values

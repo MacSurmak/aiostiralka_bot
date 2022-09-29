@@ -1,3 +1,4 @@
+from itertools import count
 from math import remainder
 import uuid
 from database import Database
@@ -164,16 +165,19 @@ def list_return():
     """
     result = db.keys_get_all()
     answer = []
+    count = 0
     for j in range(0, len(result), NUMBER_OF_KEYS_PER_PAGE):
         mes = ""
         for i in range(j, j + NUMBER_OF_KEYS_PER_PAGE):
             if (i >= len(result)): continue
             words = {'signed': 'привязан', 'not_signed': 'не привязан'}
             key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {str(*result[i]["expires"])}'}
+            count += 1
+            if count > 3: count = 1
             if str(*result[i]['status']) == 'signed':
-                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+                mes += f"{count} ключ\n{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n<b>Статус:</b> {words[str(*result[i]['status'])]}\n<b>К пользователю:</b> {str(*result[i]['nickname'])}\n<b>Его id:</b> {str(*result[i]['user_id'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
             elif str(*result[i]['status']) == 'not_signed':
-                mes += f"{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
+                mes += f"{count} ключ\n{str(*result[i]['key'])}\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
         answer.append(mes)
     return answer
 

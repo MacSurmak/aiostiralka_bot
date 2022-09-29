@@ -8,6 +8,7 @@ from re import S
 from tkinter.messagebox import NO
 from aiogram import Bot, Dispatcher, executor, types
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
+from matplotlib import markers
 from numpy import var
 import markups
 import functions
@@ -24,6 +25,16 @@ from aiogram.utils.markdown import hspoiler
 from datetime import date, datetime, timedelta
 import locale
 import random
+from random_dickpic import rdm
+from edit_photo import add_text
+
+###### Список задач ######
+#Сделать редактирование ключей для админа (при неполной стрине заблокировать кнопку)
+#Уведомления о начале и конце стирки
+#Автоматизация дат протухших ключей
+#Кнопка отзывы и предложения
+#Запустить betta тест
+
 
 #####################################################
 # Создание основных объектов программы
@@ -34,7 +45,7 @@ bot = Bot(token=token)
 dp = Dispatcher(bot, storage=MemoryStorage())
 db = Database('database.db')
 
-@dp.callback_query_handler(lambda call: db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired', lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
+@dp.callback_query_handler(lambda call: (db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired'), lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
 async def set_key_yes(call: types.CallbackQuery):
     await call.message.edit_text(f"Срок действия твоего ключа истёк! Свяжись с администратором и замени ключ. {vars.EMOJI[vars.emoji_num]}", reply_markup=markups.user_markup)
     vars.emoji_num += 1
@@ -42,6 +53,30 @@ async def set_key_yes(call: types.CallbackQuery):
         vars.emoji_num = 0
     await call.answer()
 
+@dp.callback_query_handler(lambda call: (db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'удалён'), lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
+async def error_del_key(call: types.CallbackQuery):
+    await call.message.edit_text(f'Твой ключ удалили, напиши админу {vars.EMOJI[vars.emoji_num]}', reply_markup=markups.admins_call_markup)
+    vars.emoji_num += 1
+    if vars.emoji_num == len(vars.EMOJI):
+        vars.emoji_num = 0
+    await call.answer()
+
+##### Пасхалка ######
+@dp.message_handler(commands=['пиздец', 'pizdec'])
+async def start(message: types.Message):
+    await message.answer("Пиздец, ты как додумался? Сейчас, подожди.")
+    word = rdm()
+    add_text('import_photo', '000001.jpg')
+    await bot.send_photo(message.from_id, photo=open('import_photo/save1.png', 'rb'))
+    await message.answer(f"Твой пиздец готов, по запросу: {word}", reply_markup=markups.pizdec_cansel)
+    winner = f'{message.chat.full_name}\nhttp://t.me/{message.from_user.username}\nЗапрос: {word}'
+    for i in admin:
+        await bot.send_photo(i, photo=open('import_photo/save1.png', 'rb'), caption=winner)
+
+
+@dp.message_handler(commands=['menu'])
+async def start(message: types.Message):
+    await message.answer("Меню пользователя", reply_markup=markups.user_markup)
 #####################################################
 # Обработка команды /start и дальнейшего ввода ключа
 #####################################################
@@ -203,7 +238,6 @@ async def admin_console(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.admin_markup)
     await call.answer()
-
 
 #####################################################
 # Обработка пользовательского функционала (наконец-то)

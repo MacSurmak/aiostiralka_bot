@@ -273,9 +273,12 @@ async def profile(call: types.CallbackQuery):
 ###### Смена ключа ######
 @dp.callback_query_handler(text='newkey')
 async def new_key(call: types.CallbackQuery):
-    await call.message.edit_text("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
-    db.users_set(call.message.chat.id, 'status', 'enternewkey')
-    await call.answer()
+    try:
+        await call.message.edit_text("Пришли мне новый ключ: ", reply_markup=markups.cancel_markup)
+        db.users_set(call.message.chat.id, 'status', 'enternewkey')
+        await call.answer()
+    except:
+        await call.answer()
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enternewkey')
 async def status_startup(message: types.Message):
@@ -353,8 +356,11 @@ async def list_next(message: types.Message):
 ###### Связь с админами ######
 @dp.callback_query_handler(text='admins')
 async def admins(call: types.CallbackQuery):
-    await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
-    await call.answer()
+    try:
+        await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
+        await call.answer()
+    except:
+        await call.answer()
 
 ###### Запись на стирку ######
 @dp.callback_query_handler(text='sign')
@@ -597,7 +603,7 @@ async def update_remaining():
         if date_now >= first_sign + timedelta(days=2): #перед редлизом изменить на 2 недели!!!
             db.users_set(user_id, 'remaining', '2')
             try:
-                await bot.send_message(id, f'У тебя обновился лимит записей')
+                await bot.send_message(user_id, f'У тебя обновился лимит записей! Скорее записывайся на стирку :)', reply_markup=markups.user_markup)
             except Exception:
                 pass
 

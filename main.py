@@ -80,6 +80,7 @@ async def start(message: types.Message):
     await message.answer(f"Твой пиздец готов, по запросу: {word}", reply_markup=markups.pizdec_cansel)
     winner = f'Пользователь {message.chat.full_name} {message.chat.mention} нашёл поскахлу!\nЗапрос: {word}'
     await bot.send_photo(admin[0], photo=open('import_photo/save1.png', 'rb'), caption=winner)
+    
 
 ###### Вызов меню ######
 @dp.message_handler(commands=['menu'])
@@ -367,7 +368,7 @@ async def admins(call: types.CallbackQuery):
 async def sign_up(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'sign_list')
     vars.list_number = 0
-    await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+    await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="next")
@@ -376,9 +377,9 @@ async def list_next(call: types.CallbackQuery):
     if vars.list_number >= 12:
         vars.list_number = 12
         # vars.list_number_time = 12
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     else:
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="back")
@@ -387,9 +388,9 @@ async def list_next(call: types.CallbackQuery):
     if vars.list_number <= 0:
         vars.list_number = 0
         # vars.list_number_time = 0
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     else:
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     await call.answer()
 
 @dp.callback_query_handler(text='go_back')
@@ -401,19 +402,19 @@ async def list_back(call: types.CallbackQuery):
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='first_day')
 async def list_first_day(call: types.CallbackQuery):
     vars.list_number_time = vars.list_number 
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
     await call.answer()
     
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='second_day')
 async def list_second_day(call: types.CallbackQuery):
     vars.list_number_time = vars.list_number + 1
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='third_day')
 async def list_third_day(call: types.CallbackQuery):
     vars.list_number_time = vars.list_number + 2
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", reply_markup=markups.list_time_return)
+    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='return')
@@ -421,11 +422,11 @@ async def list_return_day(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'sign_list')
     if vars.list_number <= 0:
         vars.list_number = 0
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     elif vars.list_number >= 12:
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     else:
-        await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='7-9')
@@ -434,11 +435,11 @@ async def one_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -453,11 +454,11 @@ async def two_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -471,11 +472,11 @@ async def three_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -489,11 +490,11 @@ async def four_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -507,11 +508,11 @@ async def five_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -525,11 +526,11 @@ async def six_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
@@ -543,11 +544,11 @@ async def seven_time(call: types.CallbackQuery):
     if status == "успешно":
         if vars.list_number <= 0:
             vars.list_number = 0
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         elif vars.list_number >= 12:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         else:
-            await call.message.edit_text(f'1 день\n{functions.daylist(vars.list_number)}\n2 день\n{functions.daylist(vars.list_number+1)}\n3 день\n{functions.daylist(vars.list_number+2)}\n', reply_markup=markups.list_back_next_markup)
+            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)

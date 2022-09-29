@@ -59,3 +59,21 @@ list_back_markup = InlineKeyboardMarkup(row_width=1).add(btnBack).row(btnOne, bt
 list_time_return = InlineKeyboardMarkup(row_width=2).add(btnOne_time, btnTwo_time, btnThree_time, btnFour_time ,btnFive_time, btnSix_time, btnSeven_time).row(btnReturn_to_list_date)
 yesno_markup = InlineKeyboardMarkup(row_width=2).add(btnYes, btnNo)
 pizdec_cansel = InlineKeyboardMarkup(row_width=1).add(btnPizdec, btnExit)
+
+def next_markup(date_1, date_2, date_3):
+    btnOne = InlineKeyboardButton(f"{date_1}", callback_data='first_day')
+    btnTwo = InlineKeyboardButton(f"{date_2}", callback_data='second_day')
+    btnThree = InlineKeyboardButton(f"{date_3}", callback_data='third_day')
+    return InlineKeyboardMarkup(row_width=1).add(btnNext).row(btnOne, btnTwo, btnThree).row(btnExit)
+
+def back_next_markup(date_1, date_2, date_3):
+    btnOne = InlineKeyboardButton(f"{date_1}", callback_data='first_day')
+    btnTwo = InlineKeyboardButton(f"{date_2}", callback_data='second_day')
+    btnThree = InlineKeyboardButton(f"{date_3}", callback_data='third_day')
+    return InlineKeyboardMarkup(row_width=2).add(btnBack, btnNext).row(btnOne, btnTwo, btnThree).row(btnExit)
+
+def back_markup(date_1, date_2, date_3):
+    btnOne = InlineKeyboardButton(f"{date_1}", callback_data='first_day')
+    btnTwo = InlineKeyboardButton(f"{date_2}", callback_data='second_day')
+    btnThree = InlineKeyboardButton(f"{date_3}", callback_data='third_day')
+    return InlineKeyboardMarkup(row_width=1).add(btnBack).row(btnOne, btnTwo, btnThree).row(btnExit)

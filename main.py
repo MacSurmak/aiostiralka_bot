@@ -51,7 +51,7 @@ db = Database('database.db')
 @dp.message_handler(lambda message: message.chat.id < 0, content_types='text')
 async def error_(message: types.Message):
     if(message.chat.id != admin[0]):
-        await message.answer("Используте бота в личных сообщениях, здесь он не работает")
+        await message.answer(f"Используте бота в личных сообщениях, здесь он не работает\n<a href='https://t.me/stiralka_msu_bot'>Ссылка на личные сообщения со мной</a>", parse_mode="HTML")
         await bot.leave_chat(message.chat.id)
 
 @dp.callback_query_handler(lambda call: (db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired'), lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
@@ -104,10 +104,11 @@ async def start(message: types.Message):
                 await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
             else:
                 await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
+        db.users_set(message.from_id, 'nickname', message.chat.full_name)
     elif not db.users_get(message.from_id, '*'):
         await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         db.users_add(message.from_id)
-        db.users_set(message.from_id, 'nickname', message.from_user)
+        db.users_set(message.from_id, 'nickname', message.chat.full_name)
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
 async def status_startup(message: types.Message):
@@ -135,7 +136,7 @@ async def set_key_yes(call: types.CallbackQuery):
     key = db.users_get(call.message.chat.id, 'key')[0]
     db.keys_set(key, 'status', 'signed')
     db.keys_set(key, 'user_id', call.message.chat.id)
-    db.keys_set(key, 'nickname', call.message.chat.username)
+    db.keys_set(key, 'nickname', call.message.chat.full_name)
     await call.message.edit_text(text='Ты успешно авторизовался(-ась)! Теперь тебе доступны все функции Стиралка-бота ;)', reply_markup=markups.user_markup)
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='no')

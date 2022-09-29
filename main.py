@@ -34,6 +34,7 @@ from edit_photo import add_text
 #Автоматизация дат протухших ключей
 #Кнопка отзывы и предложения
 #Запустить betta тест
+#Фикс бага с беседами
 
 
 #####################################################
@@ -70,8 +71,7 @@ async def start(message: types.Message):
     await bot.send_photo(message.from_id, photo=open('import_photo/save1.png', 'rb'))
     await message.answer(f"Твой пиздец готов, по запросу: {word}", reply_markup=markups.pizdec_cansel)
     winner = f'{message.chat.full_name}\nhttp://t.me/{message.from_user.username}\nЗапрос: {word}'
-    for i in admin:
-        await bot.send_photo(i, photo=open('import_photo/save1.png', 'rb'), caption=winner)
+    await bot.send_photo(admin[0], photo=open('import_photo/save1.png', 'rb'), caption=winner)
 
 
 @dp.message_handler(commands=['menu'])
@@ -508,7 +508,10 @@ async def seven_time(call: types.CallbackQuery):
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
     await call.answer()
 
-@dp.callback_query_handler(text)  
+@dp.message_handler(content_types='text')  
+async def other(message: types.Message):
+    await bot.send_message(admin[0], f'Пользователь {message.from_user.username} ввёл хуйню, а именно\n({message.text})')
+    await message.answer("Я для кого кнопки делал? Куда ты жмаешь?", reply_markup=markups.user_markup)
 
 async def everyday_expiration():
     """функция проверки срока ключа

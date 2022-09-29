@@ -36,6 +36,7 @@ from edit_photo import add_text
 #Невозможность записатсья на время, которое прошло
 #Удаление записи
 #Запустить betta тест
+#Спрашивать об уведомлениях 
 #Фикс бага с беседами +
 
 
@@ -78,8 +79,7 @@ async def start(message: types.Message):
     add_text('import_photo', '000001.jpg')
     await bot.send_photo(message.from_id, photo=open('import_photo/save1.png', 'rb'))
     await message.answer(f"Твой пиздец готов, по запросу: {word}", reply_markup=markups.pizdec_cansel)
-    winner = f'Пользователь {message.chat.full_name} {message.chat.mention} нашёл поскахлу!\nЗапрос: {word}'
-    await bot.send_photo(admin[0], photo=open('import_photo/save1.png', 'rb'), caption=winner)
+    await bot.send_photo(admin[0], photo=open('import_photo/save1.png', 'rb'), caption=f'Пользователь {message.chat.full_name} {message.chat.mention} нашёл поскахлу!\nЗапрос: {word}')
     
 
 ###### Вызов меню ######

@@ -99,7 +99,7 @@ def daylist(number):
         else:
             answer = '✅'
         all_time_today += (db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%H:%M')) + " - " + db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_end')[0].strftime('%H:%M') + " " + answer + '\n'
-    return f"<b>{db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d %b - %A')}</b>" + "\n" + all_time_today
+    return f"<b>------ {db.get_times(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0].strftime('%d %b - %A')} ------</b>" + "\n" + all_time_today
 
 def daylist_for_buttons(number):
     date_today = (date.today() + timedelta(days=number)).strftime("%d %b, %a") #изменить

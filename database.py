@@ -135,7 +135,7 @@ class Database:
             return values
 
     def keys_get_all(self):
-        """функция парсинга 
+        """функция парсинга всех пользователей
 
         Returns:
             dict: 

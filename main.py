@@ -6,6 +6,7 @@ import logging
 import re
 from re import S
 from tkinter.messagebox import NO
+from unittest import result
 from aiogram import Bot, Dispatcher, executor, types
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 from matplotlib import markers
@@ -36,8 +37,10 @@ from edit_photo import add_text
 #Невозможность записатсья на время, которое прошло
 #Удаление записи
 #Запустить betta тест
+#Рассылка всем пользователям админами
 #Спрашивать об уведомлениях 
 #Фикс бага с беседами +
+#Выводить в профиль сколько времени до нового ключа
 
 
 #####################################################
@@ -101,15 +104,17 @@ async def start(message: types.Message):
         if db.users_get(message.from_id, 'status')[0] == 'enterkey':
             await message.answer('Снова привет! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
         else: 
-            if not test_key(message.from_id):
-                await message.answer('Срок действия твоего ключа истёк! Свяжись с администратором или пришли мне новый ключ:')
-            else:
-                await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
+            await message.answer('Ты уже привязал(-а) ключ! Все функции Стиралка-бота доступны ;)', reply_markup=markups.user_markup)
         db.users_set(message.from_id, 'nickname', message.chat.full_name)
     elif not db.users_get(message.from_id, '*'):
-        await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)')
+        await message.answer('Привет, это тестовая версия Стиралка-бота! Для начала работы необходимо авторизоваться с выданным тебе ключом. Пришли мне его скорее :)', reply_markup=markups.faq)
         db.users_add(message.from_id)
         db.users_set(message.from_id, 'nickname', message.chat.full_name)
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'enterkey', text='FAQ')
+async def faq(call: types.CallbackQuery):
+    await call.message.edit_text("Как пользоваться ботом:\nДля записи на стирку тебе нужно получить ключ у одного из админов бота, после чего отправить ключ мне. Я тебя зарегестрирую и дам возможность записаться на свободное время. \n\nЧасто задаваемые вопросы:\n*\n*\n\nПосле прочтения просто пришли мне ключ, который тебе передал админ", reply_markup=markups.admins_call_enterkey)
+    await call.answer()
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
 async def status_startup(message: types.Message):
@@ -147,7 +152,7 @@ async def set_key_no(call: types.CallbackQuery):
 
 
 #####################################################
-# Обработка команды /admin и всех админских функций
+# Обработка команды /admin и всех админских функций #
 #####################################################  
 # try:
 @dp.message_handler(commands=['admin'])
@@ -174,7 +179,7 @@ async def generate_key(call: types.CallbackQuery):
     await call.message.edit_text('Введите номер комнаты', reply_markup=markups.cancel_markup)
     await call.answer()
 
-@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', text="cancel")
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'room', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'name', text="cancel")
 async def cancel(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     db.users_set(call.message.chat.id, 'saved_info', None)
@@ -210,6 +215,7 @@ async def list_keys(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'keys_list')
     answer = list_return()
     vars.list_number = 0
+    vars.list_number_key = 0
     if 3*(vars.list_number+1) <= len(db.keys_get_all()):
         page_max = 3*(vars.list_number+1)
     else:
@@ -221,6 +227,7 @@ async def list_keys(call: types.CallbackQuery):
 async def list_next(call: types.CallbackQuery):
     answer = list_return()
     vars.list_number += 1
+    vars.list_number_key += 3
     if 3*(vars.list_number+1) <= len(db.keys_get_all()):
         page_max = 3*(vars.list_number+1)
     else:
@@ -235,6 +242,7 @@ async def list_next(call: types.CallbackQuery):
 async def list_next(call: types.CallbackQuery):
     answer = list_return()
     vars.list_number -= 1
+    vars.list_number_key -= 3
     if 3*(vars.list_number+1) <= len(db.keys_get_all()):
         page_max = 3*(vars.list_number+1)
     else:
@@ -245,6 +253,135 @@ async def list_next(call: types.CallbackQuery):
         await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     await call.answer()
 
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="first_key")
+async def first_key(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'first_key')
+    answer = functions.list_edit(vars.list_number_key)
+    vars.list_number_count = vars.list_number_key
+    await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="second_key")
+async def second_key(call: types.CallbackQuery):
+    try:
+        db.users_set(call.message.chat.id, 'status', 'second_key')
+        answer = functions.list_edit(vars.list_number_key+1)
+        await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+        vars.list_number_count = vars.list_number_key + 1
+        await call.answer()
+    except:
+        db.users_set(call.message.chat.id, 'status', 'keys_list')
+        await call.answer("Второго ключа на этой странице нет!", show_alert=True)
+        await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="third_key")
+async def third_key(call: types.CallbackQuery):
+    try:
+        db.users_set(call.message.chat.id, 'status', 'third_key')
+        answer = functions.list_edit(vars.list_number_key+2)
+        await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+        vars.list_number_count = vars.list_number_key + 2
+        await call.answer()
+    except:
+        db.users_set(call.message.chat.id, 'status', 'keys_list')
+        await call.answer("Третьего ключа на этой странице нет!", show_alert=True)
+        await call.answer()
+
+
+@dp.callback_query_handler(text="edit_name")
+async def edit_name(call: types.CallbackQuery):
+    if vars.list_number_count == 0:
+        db.users_set(call.message.chat.id, 'status', 'first_keys_name')
+    elif vars.list_number_count == 1:
+        db.users_set(call.message.chat.id, 'status', 'second_keys_name')
+    elif vars.list_number_count == 2:
+        db.users_set(call.message.chat.id, 'status', 'third_key_keys_name')
+    await call.message.edit_text(f'Введите новое имя: ', reply_markup=markups.cancel_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text="edit_room")
+async def edit_name(call: types.CallbackQuery):
+    if vars.list_number_count == 0:
+        db.users_set(call.message.chat.id, 'status', 'first_keys_room')
+    elif vars.list_number_count == 1:
+        db.users_set(call.message.chat.id, 'status', 'second_keys_romm')
+    elif vars.list_number_count == 2:
+        db.users_set(call.message.chat.id, 'status', 'third_key_keys_room')
+    await call.message.edit_text(f'Введите новую комнату: ', reply_markup=markups.cancel_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text="edit_key")
+async def edit_name(call: types.CallbackQuery):
+    if vars.list_number_count == 0:
+        db.users_set(call.message.chat.id, 'status', 'first_keys_key')
+    elif vars.list_number_count == 1:
+        db.users_set(call.message.chat.id, 'status', 'second_keys_key')
+    elif vars.list_number_count == 2:
+        db.users_set(call.message.chat.id, 'status', 'third_key_keys_key')
+    await call.message.edit_text(f'Введите новый ключ: ', reply_markup=markups.cancel_markup)
+    await call.answer()
+
+@dp.callback_query_handler(text="edit_date")
+async def edit_name(call: types.CallbackQuery):
+    if vars.list_number_count == 0:
+        db.users_set(call.message.chat.id, 'status', 'first_keys_date')
+    elif vars.list_number_count == 1:
+        db.users_set(call.message.chat.id, 'status', 'second_keys_date')
+    elif vars.list_number_count == 2:
+        db.users_set(call.message.chat.id, 'status', 'second_key_keys_date')
+    await call.message.edit_text(f'Введите новое время окончание ключа: ', reply_markup=markups.cancel_markup)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_date', text='cancel')
+async def admin_console(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'first_key')
+    answer = functions.list_edit(vars.list_number_key)
+    vars.list_number_count = vars.list_number_key
+    await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+    await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_date', text='cancel')
+async def admin_console(call: types.CallbackQuery):
+    try:
+        db.users_set(call.message.chat.id, 'status', 'second_key')
+        answer = functions.list_edit(vars.list_number_key+1)
+        await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+        vars.list_number_count = vars.list_number_key + 1
+        await call.answer()
+    except:
+        db.users_set(call.message.chat.id, 'status', 'keys_list')
+        await call.answer("Второго ключа на этой странице нет!", show_alert=True)
+        await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_date', text='cancel')
+async def admin_console(call: types.CallbackQuery):
+    try:
+        db.users_set(call.message.chat.id, 'status', 'third_key')
+        answer = functions.list_edit(vars.list_number_key+2)
+        await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+        vars.list_number_count = vars.list_number_key + 2
+        await call.answer()
+    except:
+        db.users_set(call.message.chat.id, 'status', 'keys_list')
+        await call.answer("Третьего ключа на этой странице нет!", show_alert=True)
+        await call.answer()
+
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'first_key' or db.users_get(call.message.chat.id, 'status')[0] == 'second_key' or db.users_get(call.message.chat.id, 'status')[0] == 'third_key', text='cancel')
+async def admin_console(call: types.CallbackQuery):
+    db.users_set(call.message.chat.id, 'status', 'keys_list')
+    answer = list_return()
+    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(vars.list_number+1)
+    else:
+        page_max = len(db.keys_get_all())
+    if (vars.list_number <= 0):
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+    elif (vars.list_number >= len(answer)-1):
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+    else:
+        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup)
+    await call.answer()
+
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text='go_back')
 async def admin_console(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
@@ -253,9 +390,9 @@ async def admin_console(call: types.CallbackQuery):
 # except:
 #     bot.send_message(admin[0], "Ошибка в панели админа")
 
-#####################################################
-# Обработка пользовательского функционала (наконец-то)
-#####################################################  
+########################################################
+# Обработка пользовательского функционала (наконец-то) #
+######################################################## 
 
 ###### Вывод профиля ######
 @dp.callback_query_handler(text='profile')
@@ -265,8 +402,13 @@ async def profile(call: types.CallbackQuery):
     room = db.keys_get(key, 'room')[0]
     expires = db.keys_get(key, 'expires')[0]
     remaining = db.users_get(call.message.chat.id, 'remaining')[0]
+    if db.keys_get(key, 'expiration_status')[0] == 'new':
+        status = 'Действующий'
+    else:
+        status = 'Истёк'
+    
     try:
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}', parse_mode="HTML", reply_markup=markups.user_markup)
+        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {status}', parse_mode="HTML", reply_markup=markups.user_markup)
         await call.answer()
     except:
         await call.answer()
@@ -328,22 +470,23 @@ async def set_key_no(call: types.CallbackQuery):
         await call.answer()
     
 
-@dp.callback_query_handler(text='cancel')
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user', text='cancel')
 async def cancel(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed') 
     await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
     await call.answer()
 
+###### Связь с разработчиками ######
+
 @dp.callback_query_handler(text='callback')
 async def callback_user(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'callback')
     try:
-        await call.message.edit_text("Связь с разработчиками, просто пришли одно сообщение боту с отзывом, предложением или отчём об ошибке\nЕсли возникли ошибки опиши проблему, можешь прислать скриншот по возможности, разработчики постараются как можно быстрее её рассмотреть.\nСсылки на разработчиков для личной связи: ", reply_markup=markups.developers)
+        await call.message.edit_text("Связь с разработчиками.\nПросто пришли одно сообщение боту с отзывом, предложением или отчём об ошибке\nЕсли возникли ошибки - опиши проблему,  если можешь - пришли скриншот. Разработчики постараются как можно быстрее просмотреть обращение.\nСсылки на разработчиков для личной связи: ", reply_markup=markups.developers)
         await call.answer()
     except:
         await call.answer()
     
-
 @dp.message_handler(lambda message: db.users_get(message.chat.id, 'status')[0] == 'callback', content_types=['text', 'photo'])
 async def list_next(message: types.Message):
     date_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -354,11 +497,11 @@ async def list_next(message: types.Message):
         await message.answer("Обращение или отзыв принято, админы или разработчики свяжутся с вами", reply_markup=markups.user_markup)
         await bot.send_message(admin[0], f"Пользователь {message.chat.id} - {message.chat.mention} в {date_time}\nоставил отзыв/предложение или репорт об ошибке: \n{message.text}")
     
-###### Связь с админами ######
+###### Админы ######
 @dp.callback_query_handler(text='admins')
 async def admins(call: types.CallbackQuery):
     try:
-        await call.message.edit_text("Ссылки на админов: ", reply_markup=markups.admins_call_markup)
+        await call.message.edit_text("Ссылки на админов для выдачи ключей: ", reply_markup=markups.admins_call_markup)
         await call.answer()
     except:
         await call.answer()
@@ -376,7 +519,6 @@ async def list_next(call: types.CallbackQuery):
     vars.list_number += 3
     if vars.list_number >= 12:
         vars.list_number = 12
-        # vars.list_number_time = 12
         await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     else:
         await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
@@ -387,13 +529,12 @@ async def list_next(call: types.CallbackQuery):
     vars.list_number -= 3
     if vars.list_number <= 0:
         vars.list_number = 0
-        # vars.list_number_time = 0
         await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     else:
         await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
     await call.answer()
 
-@dp.callback_query_handler(text='go_back')
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user', text='go_back')
 async def list_back(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed')
     await call.message.edit_text("Что прикажешь делать дальше?", reply_markup=markups.user_markup)

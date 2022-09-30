@@ -1,5 +1,6 @@
 from itertools import count
 from math import remainder
+from unittest import result
 import uuid
 from database import Database
 from datetime import datetime
@@ -9,6 +10,8 @@ from datetime import date, datetime, timedelta
 import aioschedule
 import asyncio
 import datetime
+
+NUMBER_OF_KEYS_PER_PAGE = int(3)
 
 db = Database('database.db')
 
@@ -43,6 +46,8 @@ class vars:
     msg = {}
     list_number = 0
     list_number_time = 0
+    list_number_key = 0
+    list_number_count = 0
     emoji_num = 0
     EMOJI = ['😭','😞','😢','😔','😩','😤','😡','😦','😪','🥴','😵','🙄','😿','🙀','👄','¿quieres? 🫵']
 
@@ -151,8 +156,6 @@ def test_key(from_id):
             return False
         else: return True
 
-NUMBER_OF_KEYS_PER_PAGE = int(3)
-
 def list_return():
     """функция парсит все строки из БД о ключах и возвращает словарь со всеми пользователями
 
@@ -182,6 +185,17 @@ def list_return():
             elif str(*result[i]['status']) == 'not_signed':
                 mes += f"{count} ключ\n<tg-spoiler>{str(*result[i]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[i]['name'])}\n<b>Из комнаты:</b> {str(*result[i]['room'])}\n{key_status[str(*result[i]['expiration_status'])]}\n\n"
         answer.append(mes)
+    return answer
+
+def list_edit(number):
+    result = db.keys_get_all()
+    answer = ''
+    words = {'signed': 'привязан', 'not_signed': 'не привязан'}
+    key_status = {'expired': '<b>Истёк</b>', 'new': f'<b>Истекает:</b> {str(*result[number]["expires"])}'}
+    if str(*result[number]['status']) == 'signed':
+        answer = f"<tg-spoiler>{str(*result[number]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[number]['name'])}\n<b>Из комнаты:</b> {str(*result[number]['room'])}\n<b>Статус:</b> {words[str(*result[number]['status'])]}\n<b>К пользователю:</b> {str(*result[number]['nickname'])}\n<b>Его id:</b> {str(*result[number]['user_id'])}\n{key_status[str(*result[number]['expiration_status'])]}\n\n"
+    elif str(*result[number]['status']) == 'not_signed':
+        answer = f"<tg-spoiler>{str(*result[number]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[number]['name'])}\n<b>Из комнаты:</b> {str(*result[number]['room'])}\n{key_status[str(*result[number]['expiration_status'])]}\n\n"
     return answer
 
 async def make_days():

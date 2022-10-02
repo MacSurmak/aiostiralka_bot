@@ -10,7 +10,7 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "stopOnEntry": false,
+            "stopOnEntry": true,
             "justMyCode": false,
             "env": {"PYTEST_ADDOPTS": "--no-cov"}
         }

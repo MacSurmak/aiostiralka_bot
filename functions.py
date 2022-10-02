@@ -134,7 +134,7 @@ def sign_up(time_num, user_id):
         if remaining == 2:
             db.users_set(user_id, 'first_sign', datetime.datetime.now())
         db.users_set(user_id, 'remaining', remaining-1)
-
+        db.users_set(user_id, 'status_sign', False)
         return "успешно"
     elif remaining == 0:
         return "лимит"

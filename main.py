@@ -9,7 +9,6 @@ from tkinter.messagebox import NO
 from unittest import result
 from aiogram import Bot, Dispatcher, executor, types
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
-from matplotlib import markers
 from numpy import var
 import markups
 import functions
@@ -28,6 +27,7 @@ import locale
 import random
 from random_dickpic import rdm
 from edit_photo import add_text
+import database
 
 ###### Список задач ######
 #Сделать редактирование ключей для админа (при неполной странице заблокировать кнопку)
@@ -46,13 +46,15 @@ from edit_photo import add_text
 #####################################################
 # Создание основных объектов программы
 #####################################################
-locale.setlocale(category=locale.LC_ALL, locale="Russian")
+PUTH = "databace.db"
+locale.setlocale(category=locale.LC_ALL, locale="ru_RU.UTF-8")
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
+database.create_connection(PUTH)
 dp = Dispatcher(bot, storage=MemoryStorage())
 db = Database('database.db')
 
-@dp.message_handler(lambda message: message.chat.id < 0, content_types='text')
+@dp.message_handler(lambda message: message.chat.id < 0)
 async def error_(message: types.Message):
     if(message.chat.id != admin[0]):
         await message.answer(f"Используте бота в личных сообщениях, здесь он не работает\n<a href='https://t.me/stiralka_msu_bot'>Ссылка на личные сообщения со мной</a>", parse_mode="HTML")
@@ -157,6 +159,7 @@ async def set_key_no(call: types.CallbackQuery):
 # try:
 @dp.message_handler(commands=['admin'])
 async def admin_command(message: types.Message):
+    # bot.edit_message_reply_markup(message_id=message.from_id, reply_markup=None)
     if not message.from_id in admin:
         await message.answer('Можешь считать себя крутым хацкером, но у тебя нет прав для использования этой команды :(')
     elif(db.users_get(message.from_id, 'access')[0] != 'admin'):
@@ -739,10 +742,12 @@ async def update_remaining():
         user_id = result[i]['user_id'][0]
         try:
             first_sign = datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
+            status_sign = result[i]['status_sign'][0]
         except TypeError:
             continue
         date_now = datetime.now()
-        if date_now >= first_sign + timedelta(days=2): #перед редлизом изменить на 2 недели!!!
+        if date_now >= first_sign + timedelta(days=2) and status_sign == False: #перед редлизом изменить на 2 недели!!!
+            db.users_set(user_id, 'status_sign', True)
             db.users_set(user_id, 'remaining', '2')
             try:
                 await bot.send_message(user_id, f'У тебя обновился лимит записей! Скорее записывайся на стирку :)', reply_markup=markups.user_markup)
@@ -765,4 +770,4 @@ async def on_startup(_):
     await make_days()
 
 if __name__ == '__main__':
-    executor.start_polling(dp, skip_updates=True, on_startup=on_startup)
+    executor.start_polling(dp, skip_updates=False, on_startup=on_startup)

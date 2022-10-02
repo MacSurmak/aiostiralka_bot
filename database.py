@@ -1,5 +1,17 @@
 import sqlite3
 import datetime
+from sqlite3 import Error
+import sys
+
+def create_connection(path):
+    connection = None
+    try:
+        connection = sqlite3.connect(path)
+        print("Connection to SQLite DB successful")
+    except Error as e:
+        print(f"The error '{e}' occurred")
+        sys.exit()
+    return connection
 
 class Database:
 
@@ -79,7 +91,8 @@ class Database:
                 i = i[0]
                 data_dict.append({"user_id": self.cursor.execute(f"SELECT user_id FROM users WHERE user_id = ?", (i,)).fetchone(),"nickname": self.cursor.execute(f"SELECT nickname FROM users WHERE user_id = ?", (i,)).fetchone(),\
                                 "key": self.cursor.execute(f"SELECT key FROM users WHERE user_id = ?", (i,)).fetchone(), "status": self.cursor.execute(f"SELECT status FROM users WHERE user_id = ?", (i,)).fetchone(),\
-                                "access": self.cursor.execute(f"SELECT access FROM users WHERE user_id = ?", (i,)).fetchone(), "first_sign": self.cursor.execute(f"SELECT first_sign FROM users WHERE user_id = ?", (i,)).fetchone()})
+                                "access": self.cursor.execute(f"SELECT access FROM users WHERE user_id = ?", (i,)).fetchone(), "first_sign": self.cursor.execute(f"SELECT first_sign FROM users WHERE user_id = ?", (i,)).fetchone(),\
+                                "status_sign": self.cursor.execute(f"SELECT status_sign FROM users WHERE user_id = ?", (i,)).fetchone()})
         return data_dict
 
     def users_del(self, user_id):

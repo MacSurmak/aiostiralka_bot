@@ -411,13 +411,8 @@ async def profile(call: types.CallbackQuery):
     times = first_sign + delta_time
     time_left = times - datetime.now()
     times = times.strftime('%d, %b %H:%M')
-    if db.keys_get(key, 'expiration_status')[0] == 'new':
-        status = 'Действующий'
-    else:
-        status = 'Истёк'
-    
     try:
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {status}\n<b>Ключ обновится:</b> {times}\n<b>До обновления ключа:\n</b>{time_left.days} дней {time_left.seconds//3600} часов {(time_left.seconds//60)%60} минут', parse_mode="HTML", reply_markup=markups.user_markup)
+        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}\n<b>Ключ обновится:</b> {times}\n<b>До обновления ключа:\n</b>{time_left.days} {"дней" if time_left.days > 4 else "день" if time_left.days == 1 else "дня"} {time_left.seconds//3600} {"часа" if time_left.seconds//3600 > 4 else "час" if time_left.seconds//3600 == 1 else "часов"} {(time_left.seconds//60)%60} {"минут" if (time_left.seconds//60)%60 > 4 else "минута" if (time_left.seconds//60)%60 == 1 else "минуты"}', parse_mode="HTML", reply_markup=markups.user_markup)
         await call.answer()
     except:
         await call.answer()

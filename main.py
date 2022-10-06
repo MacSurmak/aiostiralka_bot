@@ -46,7 +46,7 @@ import database
 #####################################################
 # Создание основных объектов программы
 #####################################################
-PUTH = "databace.db"
+PUTH = "database.db"
 locale.setlocale(category=locale.LC_ALL, locale="ru_RU.UTF-8")
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=token)
@@ -405,13 +405,18 @@ async def profile(call: types.CallbackQuery):
     room = db.keys_get(key, 'room')[0]
     expires = db.keys_get(key, 'expires')[0]
     remaining = db.users_get(call.message.chat.id, 'remaining')[0]
+    delta_time = timedelta(days=2)
+    first_sign = datetime.strptime(db.users_get(call.message.chat.id, 'first_sign')[0], '%Y-%m-%d %H:%M:%S.%f')
+    times = first_sign + delta_time
+    time_left = times - datetime.now()
+    times = times.strftime('%d, %b %H:%M')
     if db.keys_get(key, 'expiration_status')[0] == 'new':
         status = 'Действующий'
     else:
         status = 'Истёк'
     
     try:
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {status}', parse_mode="HTML", reply_markup=markups.user_markup)
+        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {status}\n<b>Ключ обновится:</b> {times}\n<b>До обновления ключа:\n</b>{time_left.days} дней {time_left.seconds//3600} часов {(time_left.seconds//60)%60} минут', parse_mode="HTML", reply_markup=markups.user_markup)
         await call.answer()
     except:
         await call.answer()
@@ -742,12 +747,11 @@ async def update_remaining():
         user_id = result[i]['user_id'][0]
         try:
             first_sign = datetime.strptime(result[i]['first_sign'][0], "%Y-%m-%d %H:%M:%S.%f")
-            status_sign = result[i]['status_sign'][0]
-        except TypeError:
+        except:
             continue
         date_now = datetime.now()
-        if date_now >= first_sign + timedelta(days=2) and status_sign == False: #перед редлизом изменить на 2 недели!!!
-            db.users_set(user_id, 'status_sign', True)
+        if date_now >= first_sign + timedelta(days=2): #перед редлизом изменить на 2 недели!!!
+            db.users_set(user_id, 'first_sign', None)
             db.users_set(user_id, 'remaining', '2')
             try:
                 await bot.send_message(user_id, f'У тебя обновился лимит записей! Скорее записывайся на стирку :)', reply_markup=markups.user_markup)

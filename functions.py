@@ -42,13 +42,6 @@ class vars:
 
     name(string) - имя
     """
-    flag = 0
-    msg = {}
-    list_number = 0
-    list_number_time = 0
-    list_number_key = 0
-    list_number_count = 0
-    emoji_num = 0
     EMOJI = ['😭','😞','😢','😔','😩','😤','😡','😦','😪','🥴','😵','🙄','😿','🙀','👄','¿quieres? 🫵']
 
 def generate(user, data):
@@ -121,7 +114,8 @@ def sign_up(time_num, user_id):
         string: 
     """
     remaining =  db.users_get(user_id, 'remaining')[0]
-    date_today = (date.today() + timedelta(days=vars.list_number_time)).strftime("%Y-%m-%d")
+    list_number_time = db.users_get(user_id, "list_number_time")[0]
+    date_today = (date.today() + timedelta(days=list_number_time)).strftime("%Y-%m-%d")
     key = db.users_get(user_id, 'key')[0]
     name = db.keys_get(key, 'name')[0]
     room = db.keys_get(key, 'room')[0]
@@ -196,7 +190,7 @@ def list_edit(number):
         answer = f"<tg-spoiler>{str(*result[number]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[number]['name'])}\n<b>Из комнаты:</b> {str(*result[number]['room'])}\n<b>Статус:</b> {words[str(*result[number]['status'])]}\n<b>К пользователю:</b> {str(*result[number]['nickname'])}\n<b>Его id:</b> {str(*result[number]['user_id'])}\n{key_status[str(*result[number]['expiration_status'])]}\n\n"
     elif str(*result[number]['status']) == 'not_signed':
         answer = f"<tg-spoiler>{str(*result[number]['key'])}</tg-spoiler>\n<b>На имя:</b> {str(*result[number]['name'])}\n<b>Из комнаты:</b> {str(*result[number]['room'])}\n{key_status[str(*result[number]['expiration_status'])]}\n\n"
-    return answer
+    return [str(*result[number]['key']), answer]
 
 async def make_days():
     today = datetime.datetime.today()

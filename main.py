@@ -32,16 +32,16 @@ import database
 ###### Список задач ######
 #Сделать редактирование ключей для админа (при неполной странице заблокировать кнопку)
 #Уведомления о начале и конце стирки
-#Автоматизация дат протухших ключей
-#Кнопка отзывы и предложения +
+#Автоматизация дат сгнивших ключей
+"""#Кнопка отзывы и предложения +"""
 #Невозможность записатсья на время, которое прошло
 #Удаление записи
-#Запустить betta тест
 #Рассылка всем пользователям админами
 #Спрашивать об уведомлениях 
-#Фикс бага с беседами +
-#Выводить в профиль сколько времени до нового ключа
-#Баг фикс с неправильным листанием, локальные переменные
+"""#Фикс бага с беседами +"""
+"""#Выводить в профиль сколько времени до новых записей"""
+"""#Баг фикс с неправильным листанием, локальные переменные"""
+#Запустить beta тест
 
 
 #####################################################
@@ -63,18 +63,22 @@ async def error_(message: types.Message):
 
 @dp.callback_query_handler(lambda call: (db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'expired'), lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
 async def set_key_yes(call: types.CallbackQuery):
-    await call.message.edit_text(f"Срок действия твоего ключа истёк! Свяжись с администратором и замени ключ. {vars.EMOJI[vars.emoji_num]}", reply_markup=markups.user_markup)
-    vars.emoji_num += 1
-    if vars.emoji_num == len(vars.EMOJI):
-        vars.emoji_num = 0
+    emoji_num = db.users_get(call.message.chat.id, "emoji_num")[0]
+    await call.message.edit_text(f"Срок действия твоего ключа истёк! Свяжись с администратором и замени ключ. {vars.EMOJI[emoji_num]}", reply_markup=markups.user_markup)
+    emoji_num += 1
+    if emoji_num == len(vars.EMOJI):
+        emoji_num = 0
+    db.users_set(call.message.chat.id, "emoji_num", emoji_num)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: (db.keys_get(db.users_get(call.message.chat.id, 'key')[0], 'expiration_status')[0] == 'удалён'), lambda call: db.users_get(call.message.chat.id, 'status')[0] != 'enternewkey', lambda call: call.data == 'sign', lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user')
 async def error_del_key(call: types.CallbackQuery):
-    await call.message.edit_text(f'Твой ключ удалили, напиши админу {vars.EMOJI[vars.emoji_num]}', reply_markup=markups.admins_call_markup)
-    vars.emoji_num += 1
-    if vars.emoji_num == len(vars.EMOJI):
-        vars.emoji_num = 0
+    emoji_num = db.users_get(call.message.chat.id, "emoji_num")[0]
+    await call.message.edit_text(f'Твой ключ удалили, напиши админу {vars.EMOJI[emoji_num]}', reply_markup=markups.admins_call_markup)
+    emoji_num += 1
+    if emoji_num == len(vars.EMOJI):
+        emoji_num = 0
+    db.users_set(call.message.chat.id, "emoji_num", emoji_num)
     await call.answer()
 
 ##### Пасхалка ######
@@ -119,7 +123,7 @@ async def faq(call: types.CallbackQuery):
     await call.message.edit_text("Как пользоваться ботом:\nДля записи на стирку тебе нужно получить ключ у одного из админов бота, после чего отправить ключ мне. Я тебя зарегестрирую и дам возможность записаться на свободное время. \n\nЧасто задаваемые вопросы:\n*\n*\n\nПосле прочтения просто пришли мне ключ, который тебе передал админ", reply_markup=markups.admins_call_enterkey)
     await call.answer()
 
-@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey')
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enterkey', lambda message: message.text != '/admin')
 async def status_startup(message: types.Message):
     """Хендлер активируется, только если у пользователя статус 'enterkey'
 
@@ -127,7 +131,7 @@ async def status_startup(message: types.Message):
         message (types.Message): message от пользователя
     """
     key = message.text
-    if not len(db.keys_get(key, '*')):
+    if db.keys_get(key, '*')[0] == "удалён":
         await message.answer('Такого ключа не существует :(\nПовторите ввод:')
     elif db.keys_get(key, 'status')[0] != 'not_signed':
         await message.answer('Этот ключ уже используется :(\nПовторите ввод:')
@@ -218,60 +222,84 @@ async def name(message: types.Message):
 async def list_keys(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'keys_list')
     answer = list_return()
-    vars.list_number = 0
-    vars.list_number_key = 0
-    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
-        page_max = 3*(vars.list_number+1)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
+    list_number = 0
+    list_number_key = 0
+    if 3*(list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(list_number+1)
     else:
         page_max = len(db.keys_get_all())
-    await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup) #+ 
+    await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup) #+ 
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="next")
 async def list_next(call: types.CallbackQuery):
     answer = list_return()
-    vars.list_number += 1
-    vars.list_number_key += 3
-    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
-        page_max = 3*(vars.list_number+1)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
+    list_number += 1
+    list_number_key += 3
+    if 3*(list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(list_number+1)
     else:
         page_max = len(db.keys_get_all())
-    if (vars.list_number >= len(answer)-1):
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup)
+    if (list_number >= len(answer)-1):
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup)
     else:
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="back")
 async def list_next(call: types.CallbackQuery):
     answer = list_return()
-    vars.list_number -= 1
-    vars.list_number_key -= 3
-    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
-        page_max = 3*(vars.list_number+1)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
+    list_number -= 1
+    list_number_key -= 3
+    if 3*(list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(list_number+1)
     else:
         page_max = len(db.keys_get_all())
-    if (vars.list_number < 1):
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+    if (list_number < 1):
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
     else:
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="first_key")
 async def first_key(call: types.CallbackQuery):
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
     db.users_set(call.message.chat.id, 'status', 'first_key')
-    answer = functions.list_edit(vars.list_number_key)
-    vars.list_number_count = vars.list_number_key
+    answer = functions.list_edit(list_number_key)[1]
+    key = functions.list_edit(list_number_key)[0]
+    db.users_set(call.message.chat.id, 'saved_info', key)
+    list_number_count = list_number_key
     await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+    db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="second_key")
 async def second_key(call: types.CallbackQuery):
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     try:
         db.users_set(call.message.chat.id, 'status', 'second_key')
-        answer = functions.list_edit(vars.list_number_key+1)
+        answer = functions.list_edit(list_number_key+1)[1]
+        key = functions.list_edit(list_number_key+1)[0]
+        db.users_set(call.message.chat.id, 'saved_info', key)
         await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
-        vars.list_number_count = vars.list_number_key + 1
+        list_number_count = list_number_key + 1
+        db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+        db.users_set(call.message.chat.id, "list_number_count", list_number_count)
         await call.answer()
     except:
         db.users_set(call.message.chat.id, 'status', 'keys_list')
@@ -280,11 +308,17 @@ async def second_key(call: types.CallbackQuery):
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="third_key")
 async def third_key(call: types.CallbackQuery):
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     try:
         db.users_set(call.message.chat.id, 'status', 'third_key')
-        answer = functions.list_edit(vars.list_number_key+2)
+        answer = functions.list_edit(list_number_key+2)[1]
+        key = functions.list_edit(list_number_key+2)[0]
+        db.users_set(call.message.chat.id, 'saved_info', key)
         await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
-        vars.list_number_count = vars.list_number_key + 2
+        list_number_count = list_number_key + 2        
+        db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+        db.users_set(call.message.chat.id, "list_number_count", list_number_count)
         await call.answer()
     except:
         db.users_set(call.message.chat.id, 'status', 'keys_list')
@@ -294,63 +328,95 @@ async def third_key(call: types.CallbackQuery):
 
 @dp.callback_query_handler(text="edit_name")
 async def edit_name(call: types.CallbackQuery):
-    if vars.list_number_count == 0:
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    if list_number_count == 0:
         db.users_set(call.message.chat.id, 'status', 'first_keys_name')
-    elif vars.list_number_count == 1:
+    elif list_number_count == 1:
         db.users_set(call.message.chat.id, 'status', 'second_keys_name')
-    elif vars.list_number_count == 2:
+    elif list_number_count == 2:
         db.users_set(call.message.chat.id, 'status', 'third_key_keys_name')
     await call.message.edit_text(f'Введите новое имя: ', reply_markup=markups.cancel_markup)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
+
+@dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'first_keys_name' or db.users_get(message.from_id, "status")[0] == "second_keys_name" or db.users_get(message.from_id, "status")[0] == "third_keys_name")
+async def edit_name(message: types.Message):
+    key = db.users_get(message.from_id, "saved_info")[0]
+    list_number_key = db.users_get(message.from_id, "list_number_key")[0]
+    db.keys_set(key, "name", message.text)
+    nums = {
+        "first": 0,
+        "second": 1,
+        "third": 2,
+    }
+    num_w = db.users_get(message.from_id, 'status')[0].split("_", 1)[0]
+    num = nums[num_w]
+    answer = functions.list_edit(list_number_key+num)[1]
+    await message.answer(answer, parse_mode='HTML', reply_markup=markups.edit_list)
+    db.users_set(message.from_id, "status", f"{num_w}_key")
 
 @dp.callback_query_handler(text="edit_room")
 async def edit_name(call: types.CallbackQuery):
-    if vars.list_number_count == 0:
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    if list_number_count == 0:
         db.users_set(call.message.chat.id, 'status', 'first_keys_room')
-    elif vars.list_number_count == 1:
+    elif list_number_count == 1:
         db.users_set(call.message.chat.id, 'status', 'second_keys_romm')
-    elif vars.list_number_count == 2:
+    elif list_number_count == 2:
         db.users_set(call.message.chat.id, 'status', 'third_key_keys_room')
     await call.message.edit_text(f'Введите новую комнату: ', reply_markup=markups.cancel_markup)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
 
 @dp.callback_query_handler(text="edit_key")
 async def edit_name(call: types.CallbackQuery):
-    if vars.list_number_count == 0:
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    if list_number_count == 0:
         db.users_set(call.message.chat.id, 'status', 'first_keys_key')
-    elif vars.list_number_count == 1:
+    elif list_number_count == 1:
         db.users_set(call.message.chat.id, 'status', 'second_keys_key')
-    elif vars.list_number_count == 2:
+    elif list_number_count == 2:
         db.users_set(call.message.chat.id, 'status', 'third_key_keys_key')
     await call.message.edit_text(f'Введите новый ключ: ', reply_markup=markups.cancel_markup)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
 
 @dp.callback_query_handler(text="edit_date")
 async def edit_name(call: types.CallbackQuery):
-    if vars.list_number_count == 0:
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    if list_number_count == 0:
         db.users_set(call.message.chat.id, 'status', 'first_keys_date')
-    elif vars.list_number_count == 1:
+    elif list_number_count == 1:
         db.users_set(call.message.chat.id, 'status', 'second_keys_date')
-    elif vars.list_number_count == 2:
+    elif list_number_count == 2:
         db.users_set(call.message.chat.id, 'status', 'second_key_keys_date')
     await call.message.edit_text(f'Введите новое время окончание ключа: ', reply_markup=markups.cancel_markup)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'first_keys_date', text='cancel')
 async def admin_console(call: types.CallbackQuery):
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     db.users_set(call.message.chat.id, 'status', 'first_key')
-    answer = functions.list_edit(vars.list_number_key)
-    vars.list_number_count = vars.list_number_key
+    answer = functions.list_edit(list_number_key)[1]
+    list_number_count = list_number_key
     await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
+    db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+    db.users_set(call.message.chat.id, "list_number_count", list_number_count)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'second_keys_date', text='cancel')
 async def admin_console(call: types.CallbackQuery):
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     try:
         db.users_set(call.message.chat.id, 'status', 'second_key')
-        answer = functions.list_edit(vars.list_number_key+1)
+        answer = functions.list_edit(list_number_key+1)[1]
         await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
-        vars.list_number_count = vars.list_number_key + 1
+        list_number_count = list_number_key + 1
+        db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+        db.users_set(call.message.chat.id, "list_number_count", list_number_count)
         await call.answer()
     except:
         db.users_set(call.message.chat.id, 'status', 'keys_list')
@@ -359,11 +425,15 @@ async def admin_console(call: types.CallbackQuery):
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'admin', lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_name' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_room' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_key' or db.users_get(call.message.chat.id, 'status')[0] == 'third_keys_date', text='cancel')
 async def admin_console(call: types.CallbackQuery):
+    list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
+    list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     try:
         db.users_set(call.message.chat.id, 'status', 'third_key')
-        answer = functions.list_edit(vars.list_number_key+2)
+        answer = functions.list_edit(list_number_key+2)[1]
         await call.message.edit_text(f"{answer}", parse_mode='HTML', reply_markup=markups.edit_list)
-        vars.list_number_count = vars.list_number_key + 2
+        list_number_count = list_number_key + 2
+        db.users_set(call.message.chat.id, "list_number_key", list_number_key)
+        db.users_set(call.message.chat.id, "list_number_count", list_number_count)
         await call.answer()
     except:
         db.users_set(call.message.chat.id, 'status', 'keys_list')
@@ -374,16 +444,18 @@ async def admin_console(call: types.CallbackQuery):
 async def admin_console(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'keys_list')
     answer = list_return()
-    if 3*(vars.list_number+1) <= len(db.keys_get_all()):
-        page_max = 3*(vars.list_number+1)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    if 3*(list_number+1) <= len(db.keys_get_all()):
+        page_max = 3*(list_number+1)
     else:
         page_max = len(db.keys_get_all())
-    if (vars.list_number <= 0):
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
-    elif (vars.list_number >= len(answer)-1):
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+    if (list_number <= 0):
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+    elif (list_number >= len(answer)-1):
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     else:
-        await call.message.edit_text(text=f'{answer[vars.list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text='go_back')
@@ -407,14 +479,15 @@ async def profile(call: types.CallbackQuery):
     expires = db.keys_get(key, 'expires')[0]
     remaining = db.users_get(call.message.chat.id, 'remaining')[0]
     delta_time = timedelta(days=2)
-    first_sign = datetime.strptime(db.users_get(call.message.chat.id, 'first_sign')[0], '%Y-%m-%d %H:%M:%S.%f')
-    times = first_sign + delta_time
-    time_left = times - datetime.now()
-    times = times.strftime('%d, %b %H:%M')
     try:
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}\n<b>Ключ обновится:</b> {times}\n<b>До обновления ключа:\n</b>{time_left.days} {"дней" if time_left.days > 4 else "день" if time_left.days == 1 else "дня"} {time_left.seconds//3600} {"часа" if time_left.seconds//3600 > 4 else "час" if time_left.seconds//3600 == 1 else "часов"} {(time_left.seconds//60)%60} {"минут" if (time_left.seconds//60)%60 > 4 else "минута" if (time_left.seconds//60)%60 == 1 else "минуты"}', parse_mode="HTML", reply_markup=markups.user_markup)
+        first_sign = datetime.strptime(db.users_get(call.message.chat.id, 'first_sign')[0], '%Y-%m-%d %H:%M:%S.%f')
+        times = first_sign + delta_time
+        time_left = times - datetime.now()
+        times = times.strftime('%d %b, %H:%M')
+        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Новые появятся:</b> {times}\n<b>(осталось </b>{time_left.days} {"дней" if time_left.days > 4 else "день" if time_left.days == 1 else "дня"} {time_left.seconds//3600} {"часа" if time_left.seconds//3600 > 4 else "час" if time_left.seconds//3600 == 1 else "часов"} {(time_left.seconds//60)%60} {"минут" if (time_left.seconds//60)%60 > 4 else "минута" if (time_left.seconds//60)%60 == 1 else "минуты"})\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
         await call.answer()
     except:
+        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Ты еще ни разу не записывался(-ась)</b>\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
         await call.answer()
 
 ###### Смена ключа ######
@@ -513,29 +586,35 @@ async def admins(call: types.CallbackQuery):
 ###### Запись на стирку ######
 @dp.callback_query_handler(text='sign')
 async def sign_up(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     db.users_set(call.message.chat.id, 'status', 'sign_list')
-    vars.list_number = 0
-    await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+    list_number = 0
+    await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="next")
 async def list_next(call: types.CallbackQuery):
-    vars.list_number += 3
-    if vars.list_number >= 12:
-        vars.list_number = 12
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number += 3
+    if list_number >= 12:
+        list_number = 12
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text="back")
 async def list_next(call: types.CallbackQuery):
-    vars.list_number -= 3
-    if vars.list_number <= 0:
-        vars.list_number = 0
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number -= 3
+    if list_number <= 0:
+        list_number = 0
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user', text='go_back')
@@ -546,159 +625,187 @@ async def list_back(call: types.CallbackQuery):
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='first_day')
 async def list_first_day(call: types.CallbackQuery):
-    vars.list_number_time = vars.list_number 
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = list_number 
+    await call.message.edit_text(f"{functions.daylist(list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_time", list_number_time)
     await call.answer()
     
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='second_day')
 async def list_second_day(call: types.CallbackQuery):
-    vars.list_number_time = vars.list_number + 1
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = list_number + 1
+    await call.message.edit_text(f"{functions.daylist(list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_time", list_number_time)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='third_day')
 async def list_third_day(call: types.CallbackQuery):
-    vars.list_number_time = vars.list_number + 2
-    await call.message.edit_text(f"{functions.daylist(vars.list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = db.users_get(call.message.chat.id, "list_number")[0]
+    list_number_time = list_number + 2
+    await call.message.edit_text(f"{functions.daylist(list_number_time)}", parse_mode="HTML", reply_markup=markups.list_time_return)
+    db.users_set(call.message.chat.id, "list_number", list_number)
+    db.users_set(call.message.chat.id, "list_number_time", list_number_time)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='return')
 async def list_return_day(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     db.users_set(call.message.chat.id, 'status', 'sign_list')
-    if vars.list_number <= 0:
-        vars.list_number = 0
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-    elif vars.list_number >= 12:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+    if list_number <= 0:
+        list_number = 0
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+    elif list_number >= 12:
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
     else:
-        await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='7-9')
 async def one_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(0, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
         
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='9:3-11:3')
 async def two_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(1, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='12-14')
 async def three_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(2, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='14:3-16:3')
 async def four_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(3, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='17-19')
 async def five_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(4, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='19:3-21:3')
 async def six_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(5, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'sign_list', text='21:45-23:45')
 async def seven_time(call: types.CallbackQuery):
+    list_number = db.users_get(call.message.chat.id, "list_number")[0]
     status = functions.sign_up(6, call.message.chat.id)
     if status == "успешно":
-        if vars.list_number <= 0:
-            vars.list_number = 0
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
-        elif vars.list_number >= 12:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+        if list_number <= 0:
+            list_number = 0
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
+        elif list_number >= 12:
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         else:
-            await call.message.edit_text(f'{functions.daylist(vars.list_number)}\n{functions.daylist(vars.list_number+1)}\n{functions.daylist(vars.list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(vars.list_number), functions.daylist_for_buttons(vars.list_number+1), functions.daylist_for_buttons(vars.list_number+2)))
+            await call.message.edit_text(f'{functions.daylist(list_number)}\n{functions.daylist(list_number+1)}\n{functions.daylist(list_number+2)}\n', parse_mode="HTML", reply_markup=markups.back_next_markup(functions.daylist_for_buttons(list_number), functions.daylist_for_buttons(list_number+1), functions.daylist_for_buttons(list_number+2)))
         await call.answer("Запись успешна", show_alert=True)
     elif status == "время":
         await call.answer('Время занято', show_alert=True)
     elif status == "лимит":
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
+    db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 
 @dp.message_handler(content_types=['sticker'])
@@ -766,6 +873,7 @@ async def scheduler():
 async def on_startup(_):
     asyncio.create_task(scheduler())
     await functions.update_expiration_status()
+    await functions.make_days()
     await update_remaining()
     await make_days()
 

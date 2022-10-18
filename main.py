@@ -485,11 +485,17 @@ async def profile(call: types.CallbackQuery):
         times = first_sign + delta_time
         time_left = times - datetime.now()
         times = times.strftime('%d %b, %H:%M')
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Новые появятся:</b> {times}\n<b>(осталось </b>{time_left.days} {"дней" if time_left.days > 4 else "день" if time_left.days == 1 else "дня"} {time_left.seconds//3600} {"часа" if time_left.seconds//3600 > 4 else "час" if time_left.seconds//3600 == 1 else "часов"} {(time_left.seconds//60)%60} {"минут" if (time_left.seconds//60)%60 > 4 else "минута" if (time_left.seconds//60)%60 == 1 else "минуты"})\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
-        await call.answer()
+        try:
+            await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Новые появятся:</b> {times}\n<b>(осталось </b>{time_left.days} {"дней" if time_left.days > 4 else "день" if time_left.days == 1 else "дня"} {time_left.seconds//3600} {"часа" if time_left.seconds//3600 > 4 else "час" if time_left.seconds//3600 == 1 else "часов"} {(time_left.seconds//60)%60} {"минут" if (time_left.seconds//60)%60 > 4 else "минута" if (time_left.seconds//60)%60 == 1 else "минуты"})\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
+            await call.answer()
+        except:
+            await call.answer()
     except:
-        await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Ты еще ни разу не записывался(-ась)</b>\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
-        await call.answer()
+        try:
+            await call.message.edit_text(f'<b>Осталось стирок:</b> {remaining}\n<b>Ты еще ни разу не записывался(-ась)</b>\n\n<b>Твой ключ:</b> <tg-spoiler>{key}</tg-spoiler>\n<b>На имя:</b> {name}\n<b>Твоя комната:</b> {room}\n<b>Твой ключ истекает:</b> {expires}\n<b>Статус ключа:</b> {"Действующий" if db.keys_get(key, "expiration_status")[0] else "Истёк"}', parse_mode="HTML", reply_markup=markups.user_markup)
+            await call.answer()
+        except:
+            await call.answer()
 
 ###### Смена ключа ######
 @dp.callback_query_handler(text='newkey')
@@ -503,11 +509,6 @@ async def new_key(call: types.CallbackQuery):
 
 @dp.message_handler(lambda message: db.users_get(message.from_id, 'status')[0] == 'enternewkey')
 async def status_startup(message: types.Message):
-    """Хендлер активируется, только если у пользователя статус 'enternewkey'
-
-    Args:
-        message (types.Message): message от пользователя
-    """
     key = message.text
     old_key = db.users_get(message.from_id, 'key')[0]
     if db.keys_get(key, '*')[0] == 'удалён':
@@ -552,6 +553,21 @@ async def set_key_no(call: types.CallbackQuery):
 async def cancel(call: types.CallbackQuery):
     db.users_set(call.message.chat.id, 'status', 'signed') 
     await call.message.edit_text('Окей, вернул в меню. Что прикажешь делать дальше?', reply_markup=markups.user_markup)
+    await call.answer()
+
+###### Мои записи ######
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user', text='my_sign')
+async def my_sign(call: types.CallbackQuery):
+    message = db.get_sign_user_id("datetime_start", call.message.chat.id)
+    try:
+        if len(message) == 2:
+            await call.message.edit_text(f"Ваши записи:\n{datetime.strftime(datetime.strptime(message[0], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}\n{datetime.strftime(datetime.strptime(message[1], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}", reply_markup=markups.user_markup)
+        elif len(message) == 1:
+            await call.message.edit_text(f"Ваша запись:\n{datetime.strftime(datetime.strptime(message[0], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}\n", reply_markup=markups.user_markup)
+        else:
+            await call.message.edit_text(f"У тебя нет записей на эти две недели, скорее записывайся, пока всё не забрали!", reply_markup=markups.user_markup)
+    except:
+        await call.answer()
     await call.answer()
 
 ###### Связь с разработчиками ######
@@ -808,6 +824,8 @@ async def seven_time(call: types.CallbackQuery):
         await call.answer("Вы исчерпали лимит записей", show_alert=True)
     db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
+
+
 
 @dp.message_handler(content_types=['sticker'])
 async def sticker(message: types.Message):

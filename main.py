@@ -230,7 +230,7 @@ async def list_keys(call: types.CallbackQuery):
         page_max = 3*(list_number+1)
     else:
         page_max = len(db.keys_get_all())
-    await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup) #+ 
+    await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.keys_next_markup(answer[list_number][1])) #+ 
     db.users_set(call.message.chat.id, "list_number", list_number)
     db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
@@ -247,9 +247,9 @@ async def list_next(call: types.CallbackQuery):
     else:
         page_max = len(db.keys_get_all())
     if (list_number >= len(answer)-1):
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup)
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.keys_back_markup(answer[list_number][1]))
     else:
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.keys_back_next_markup(answer[list_number][1])) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     db.users_set(call.message.chat.id, "list_number", list_number)
     db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
@@ -266,15 +266,16 @@ async def list_next(call: types.CallbackQuery):
     else:
         page_max = len(db.keys_get_all())
     if (list_number < 1):
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.keys_next_markup(answer[list_number][1]))
     else:
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.keys_back_next_markup(answer[list_number][1])) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     db.users_set(call.message.chat.id, "list_number", list_number)
     db.users_set(call.message.chat.id, "list_number_key", list_number_key)
     await call.answer()
 
-@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', text="first_key")
+@dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'status')[0] == 'keys_list', lambda call: re.findall(r'_key', call.data) == ["_key"])
 async def first_key(call: types.CallbackQuery):
+    
     list_number_key = db.users_get(call.message.chat.id, "list_number_key")[0]
     list_number_count = db.users_get(call.message.chat.id, "list_number_count")[0]
     db.users_set(call.message.chat.id, 'status', 'first_key')
@@ -450,11 +451,11 @@ async def admin_console(call: types.CallbackQuery):
     else:
         page_max = len(db.keys_get_all())
     if (list_number <= 0):
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_next_markup)
     elif (list_number >= len(answer)-1):
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_markup) #+ "Ключи: {page_max}/{ + str(len(answer[1]))
     else:
-        await call.message.edit_text(text=f'{answer[list_number]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup)
+        await call.message.edit_text(text=f'{answer[list_number][0]}Ключи: {page_max}/{len(db.keys_get_all())}', parse_mode="HTML", reply_markup=markups.list_back_next_markup)
     db.users_set(call.message.chat.id, "list_number", list_number)
     await call.answer()
 

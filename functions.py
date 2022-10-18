@@ -92,6 +92,11 @@ def daylist(number):
     date_today = (date.today() + timedelta(days=number)).strftime("%Y-%m-%d") #изменить
     all_time_today = ""
     for i in times:
+        if datetime.datetime.strptime((db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'datetime_start')[0]), "%Y-%m-%d %H:%M:%S") < datetime.datetime.now() and not db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
+            answer = "❌"
+            db.times_set((date_today + ' ' + i.strftime('%H:%M:%S')), "flag", 1)
+            db.times_set((date_today + ' ' + i.strftime('%H:%M:%S')), "room", " ---")
+            db.times_set((date_today + ' ' + i.strftime('%H:%M:%S')), "name", "---")
         if  db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'flag')[0]:
             answer = '❌' + " " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'name')[0]).split(' ')[0] + ", " + str(db.get_anything(date_today + ' ' + i.strftime('%H:%M:%S'), 'room')[0])
         else:

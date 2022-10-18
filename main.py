@@ -34,7 +34,7 @@ import database
 #Уведомления о начале и конце стирки
 #Автоматизация дат сгнивших ключей
 """#Кнопка отзывы и предложения +"""
-#Невозможность записатсья на время, которое прошло
+"""#Невозможность записатсья на время, которое прошло"""
 #Удаление записи
 #Рассылка всем пользователям админами
 #Спрашивать об уведомлениях 
@@ -558,17 +558,22 @@ async def cancel(call: types.CallbackQuery):
 ###### Мои записи ######
 @dp.callback_query_handler(lambda call: db.users_get(call.message.chat.id, 'access')[0] == 'user', text='my_sign')
 async def my_sign(call: types.CallbackQuery):
-    message = db.get_sign_user_id("datetime_start", call.message.chat.id)
+    times = db.get_sign_user_id("datetime_start", call.message.chat.id)
+    answer = ""
+    for i in range(len(times)):
+        dtime = datetime.strptime(times[i], '%Y-%m-%d %H:%M:%S')
+        if dtime > datetime.now():
+            answer = f"{answer}\n{datetime.strftime(dtime, '%d %b, %H:%M, %A')}"
+    if len(answer) == 0: 
+        answer = "У тебя нет записей на эти две недели, скорее записывайся, пока всё не забрали!"
+    else:
+        answer = f"<b>Твои записи:</b>{answer}"
     try:
-        if len(message) == 2:
-            await call.message.edit_text(f"Ваши записи:\n{datetime.strftime(datetime.strptime(message[0], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}\n{datetime.strftime(datetime.strptime(message[1], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}", reply_markup=markups.user_markup)
-        elif len(message) == 1:
-            await call.message.edit_text(f"Ваша запись:\n{datetime.strftime(datetime.strptime(message[0], '%Y-%m-%d %H:%M:%S'), '%d %b, %H:%M, %A')}\n", reply_markup=markups.user_markup)
-        else:
-            await call.message.edit_text(f"У тебя нет записей на эти две недели, скорее записывайся, пока всё не забрали!", reply_markup=markups.user_markup)
+        await call.message.edit_text(answer, parse_mode="HTML", reply_markup=markups.user_markup)
+        await call.answer()
     except:
         await call.answer()
-    await call.answer()
+    
 
 ###### Связь с разработчиками ######
 

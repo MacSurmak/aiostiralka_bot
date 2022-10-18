@@ -238,6 +238,23 @@ class Database:
                 values.append(result[i][0])
             return values
 
+    def get_sign_user_id(self, column, user_id):
+        """Функция парсинга любых данных с БД
+
+        Args:
+            column (string): значение столбца
+            user_id (string): 
+
+        Returns:
+            datetime[]: массив запрошенных данных
+        """
+        with self.connection:
+            result = self.cursor.execute(f"SELECT {column} FROM times WHERE id_user = ?", (user_id,)).fetchall()
+            values = []
+            for i in range(len(result)):
+                values.append(result[i][0])
+            return values
+
     def set_anything(self, time, column, var):
         """Функция редактирования состояния времени
 

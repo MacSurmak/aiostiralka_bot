@@ -125,6 +125,7 @@ def sign_up(time_num, user_id):
         db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "flag", True)
         db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "name", name)
         db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "room", room)
+        db.set_anything(date_today + ' ' + times[time_num].strftime('%H:%M:%S'), "id_user", user_id)
         if remaining == 2:
             db.users_set(user_id, 'first_sign', datetime.datetime.now())
         db.users_set(user_id, 'remaining', remaining-1)

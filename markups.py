@@ -38,12 +38,13 @@ btnEdit_name = InlineKeyboardButton("Изменить ФИО", callback_data="ed
 btnEdit_room = InlineKeyboardButton("Изменить комнату", callback_data="edit_room")
 btnEdit_key = InlineKeyboardButton("Изменить ключ", callback_data="edit_key")
 btnEdit_date = InlineKeyboardButton("Изменить срок ключа", callback_data="edit_date")
+btnMySign = InlineKeyboardButton("Мои записи", callback_data="my_sign")
 cancel = ReplyKeyboardMarkup(resize_keyboard=True)
 cancel.add(btnCancelClassic)
 
 
 admin_markup = InlineKeyboardMarkup(row_width=1).add(btnKeygen).row(btnKeys, btnExitInUser)
-user_markup = InlineKeyboardMarkup(row_width=1).add(btnSign).row(btnProfile, btnNewkey).row(btnCallBack).row(btnAdmins)
+user_markup = InlineKeyboardMarkup(row_width=1).add(btnSign).row(btnProfile, btnMySign).row(btnAdmins, btnNewkey).row(btnCallBack)
 admins_call_markup = InlineKeyboardMarkup(row_width=1).add(btnAdmin_Makar, btnAdmin_Kseniy, btnExit)
 admins_call_enterkey = InlineKeyboardMarkup(row_width=1).add(btnAdmin_Makar, btnAdmin_Kseniy)
 start_admin = InlineKeyboardMarkup(row_width=1).add(btnAdmin_Makar, btnAdmin_Kseniy, btnAdmin_Danil)

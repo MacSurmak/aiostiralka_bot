@@ -52,7 +52,7 @@ cancel_markup = InlineKeyboardMarkup(row_width=1).add(btnCancel)
 list_back_next_markup = InlineKeyboardMarkup(row_width=2).add(btnBack, btnNext).row(btnOne, btnTwo, btnThree).row(btnExit)
 list_next_markup = InlineKeyboardMarkup(row_width=1).add(btnNext).row(btnOne, btnTwo, btnThree).row(btnExit)
 list_back_markup = InlineKeyboardMarkup(row_width=1).add(btnBack).row(btnOne, btnTwo, btnThree).row(btnExit)
-list_time_return = InlineKeyboardMarkup(row_width=2).add(btnOne_time, btnTwo_time, btnThree_time, btnFour_time ,btnFive_time, btnSix_time, btnSeven_time).row(btnReturn_to_list_date)
+list_time_return = InlineKeyboardMarkup(row_width=2).add(btnOne_time, btnTwo_time, btnThree_time, btnFour_time, btnFive_time, btnSix_time, btnSeven_time).row(btnReturn_to_list_date)
 yesno_markup = InlineKeyboardMarkup(row_width=2).add(btnYes, btnNo)
 pizdec_cansel = InlineKeyboardMarkup(row_width=1).add(btnPizdec, btnExit)
 faq = InlineKeyboardMarkup(row_width=1).add(btnFAQ)
@@ -75,3 +75,34 @@ def back_markup(date_1, date_2, date_3):
     btnTwo = InlineKeyboardButton(f"{date_2}", callback_data='second_day')
     btnThree = InlineKeyboardButton(f"{date_3}", callback_data='third_day')
     return InlineKeyboardMarkup(row_width=1).add(btnBack).row(btnOne, btnTwo, btnThree).row(btnExit)
+
+
+def keys_next_markup(leng):
+    kb = InlineKeyboardMarkup(row_width=3)
+    if leng > 2:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'), InlineKeyboardButton("Ключ 3", callback_data='third_key'))
+    elif leng > 1:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'))
+    else:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'))
+    return kb.row(btnNext).row(btnExit)
+
+def keys_back_next_markup(leng):
+    kb = InlineKeyboardMarkup(row_width=3)
+    if leng > 2:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'), InlineKeyboardButton("Ключ 3", callback_data='third_key'))
+    elif leng > 1:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'))
+    else:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'))
+    return kb.row(btnBack, btnNext).row(btnExit)
+
+def keys_back_markup(leng):
+    kb = InlineKeyboardMarkup(row_width=3)
+    if leng > 2:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'), InlineKeyboardButton("Ключ 3", callback_data='third_key'))
+    elif leng > 1:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'), InlineKeyboardButton("Ключ 2", callback_data='second_key'))
+    else:
+        kb.row(InlineKeyboardButton("Ключ 1", callback_data='first_key'))
+    return kb.row(btnBack).row(btnExit)
